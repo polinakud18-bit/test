@@ -1,0 +1,3660 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Золотой резерв — калькулятор накоплений</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f8f5ee;
+      --bg-soft: #fffaf0;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #eadfca;
+      --gold: #d4a72c;
+      --gold-dark: #a8790d;
+      --gold-light: #fff2bf;
+      --green: #0f9f6e;
+      --red: #d64545;
+      --shadow: 0 18px 50px rgba(72, 52, 13, 0.12);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(255, 218, 115, 0.38), transparent 30%),
+        linear-gradient(180deg, #fffaf0 0%, var(--bg) 45%, #ffffff 100%);
+      min-height: 100vh;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 34px 0 52px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+      gap: 22px;
+      align-items: stretch;
+      margin-bottom: 22px;
+    }
+
+    .hero-card,
+    .stat-card,
+    .card {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(234, 223, 202, 0.9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .hero-card {
+      padding: clamp(24px, 5vw, 48px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      right: -92px;
+      top: -92px;
+      width: 260px;
+      height: 260px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(212, 167, 44, 0.34), transparent 68%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      color: var(--gold-dark);
+      background: var(--gold-light);
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(32px, 6vw, 58px);
+      line-height: 0.98;
+      letter-spacing: -0.055em;
+      max-width: 800px;
+    }
+
+    .hero p {
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: clamp(16px, 2vw, 19px);
+      line-height: 1.6;
+      max-width: 780px;
+    }
+
+    .stat-card {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 260px;
+      background: linear-gradient(145deg, #211704, #77530a 62%, #d4a72c);
+      color: #fff;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      inset: auto -60px -80px auto;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .stat-card small {
+      color: rgba(255, 255, 255, 0.72);
+      line-height: 1.5;
+    }
+
+    .stat-card strong {
+      display: block;
+      margin-top: 10px;
+      font-size: clamp(28px, 4vw, 42px);
+      letter-spacing: -0.04em;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.08fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      padding: 24px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      letter-spacing: -0.035em;
+    }
+
+    .section-note {
+      margin: 0 0 20px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .form-section {
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .form-section:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .form-title {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 850;
+      letter-spacing: -0.015em;
+    }
+
+    .period-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .chip {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .chip input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .chip span {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      color: var(--text);
+      font-weight: 800;
+      transition: 0.18s ease;
+      text-align: center;
+    }
+
+    .chip input:checked + span {
+      border-color: rgba(212, 167, 44, 0.9);
+      background: linear-gradient(180deg, #fff7d8, #ffedaa);
+      color: #5f4202;
+      box-shadow: 0 10px 24px rgba(212, 167, 44, 0.22);
+    }
+
+    .custom-years {
+      margin-top: 12px;
+    }
+
+    .methods {
+      display: grid;
+      gap: 12px;
+    }
+
+    .method-card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .method-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 16px;
+      cursor: pointer;
+    }
+
+    .method-head input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--gold);
+      flex: 0 0 auto;
+    }
+
+    .method-head strong {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 16px;
+    }
+
+    .method-head small {
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .method-body {
+      display: none;
+      padding: 0 16px 16px 48px;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .method-card.is-active .method-body {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    label.field-label {
+      display: block;
+      margin: 0 0 7px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 750;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .input,
+    .select {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid #decfaf;
+      border-radius: 14px;
+      background: #fffdf8;
+      padding: 0 13px;
+      color: var(--text);
+      outline: none;
+      transition: 0.18s ease;
+    }
+
+    .input:focus,
+    .select:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 4px rgba(212, 167, 44, 0.16);
+    }
+
+    .hint {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-top: 18px;
+    }
+
+    .btn {
+      width: 100%;
+      min-height: 54px;
+      border: 0;
+      border-radius: 17px;
+      color: #fff;
+      background: linear-gradient(135deg, #bd8614, #e1b93f);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      cursor: pointer;
+      box-shadow: 0 14px 30px rgba(180, 123, 12, 0.27);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 36px rgba(180, 123, 12, 0.32);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .results-card {
+      position: sticky;
+      top: 18px;
+    }
+
+    .data-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 16px 0 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 11px;
+      border-radius: 999px;
+      background: #fff7df;
+      color: #73500a;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .warning {
+      display: none;
+      margin: 16px 0 0;
+      padding: 12px 14px;
+      border-radius: 15px;
+      background: #fff4d4;
+      color: #765412;
+      line-height: 1.45;
+      border: 1px solid #f0d38a;
+    }
+
+    .warning.is-visible {
+      display: block;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .kpi {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ffffff, #fffaf0);
+    }
+
+    .kpi span {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .kpi strong {
+      display: block;
+      font-size: clamp(20px, 3vw, 28px);
+      line-height: 1.05;
+      letter-spacing: -0.045em;
+    }
+
+    .kpi.main {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, #fff1b8, #ffffff 72%);
+      border-color: rgba(212, 167, 44, 0.5);
+    }
+
+    .positive {
+      color: var(--green);
+    }
+
+    .negative {
+      color: var(--red);
+    }
+
+    .visual-card {
+      margin-top: 22px;
+    }
+
+    .chart-wrap {
+      height: 320px;
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      background: #fffdf8;
+    }
+
+    .table-wrap {
+      margin-top: 16px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 650px;
+    }
+
+    th,
+    td {
+      padding: 13px 14px;
+      border-bottom: 1px solid #f0e6d1;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    th {
+      background: #fff7df;
+      color: #73500a;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .empty-state {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 18px;
+      background: #fffaf0;
+      color: var(--muted);
+      line-height: 1.55;
+      border: 1px dashed #decfaf;
+    }
+
+    .footer-note {
+      margin: 22px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 960px) {
+      .hero,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .results-card {
+        position: static;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .page {
+        width: min(100% - 20px, 1180px);
+        padding-top: 14px;
+      }
+
+      .hero-card,
+      .card,
+      .stat-card {
+        padding: 18px;
+        border-radius: 18px;
+      }
+
+      .period-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .input-grid,
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .method-body {
+        padding-left: 16px;
+      }
+
+      .chart-wrap {
+        height: 280px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="hero-card">
+        <p class="eyebrow">✨ Калькулятор регулярных инвестиций в золото</p>
+        <h1>Сколько мог бы стоить ваш золотой резерв сейчас?</h1>
+        <p>
+          Выберите период и способы накопления: округление покупок, ежедневное автопополнение,
+          кэшбэк или купоны. Узнайте, сколько могло бы накопиться в золоте сегодня,
+            если бы вы откладывали небольшие суммы регулярно.
+        </p>
+      </div>
+
+      <aside class="stat-card">
+        <div>
+          <small>Текущая цена</small>
+          <strong id="heroPrice">—</strong>
+        </div>
+        <small id="heroDate">Данные встроены прямо в код сайта. Чтобы обновить расчёт, достаточно заменить массив цен.</small>
+      </aside>
+    </section>
+
+    <section class="layout">
+      <form class="card" id="calculatorForm">
+        <h2>Параметры расчёта</h2>
+        <p class="section-note">Все выбранные способы складываются между собой. Пустые или выключенные способы в расчёте не участвуют.</p>
+
+        <div class="form-section">
+          <p class="form-title">1. Период инвестирования</p>
+          <div class="period-grid">
+            <label class="chip"><input type="radio" name="period" value="1" checked><span>1 год</span></label>
+            <label class="chip"><input type="radio" name="period" value="3"><span>3 года</span></label>
+            <label class="chip"><input type="radio" name="period" value="5"><span>5 лет</span></label>
+            <label class="chip"><input type="radio" name="period" value="10"><span>10 лет</span></label>
+            <label class="chip"><input type="radio" name="period" value="custom"><span>Свой</span></label>
+          </div>
+          <div class="custom-years" id="customYearsWrap" hidden>
+            <label class="field-label" for="customYears">Введите количество лет</label>
+            <input class="input" id="customYears" type="number" min="1" max="30" step="1" value="7" />
+          </div>
+        </div>
+
+        <div class="form-section">
+          <p class="form-title">2. Способы накопления</p>
+          <div class="methods">
+            <article class="method-card" data-method="rounding">
+              <label class="method-head">
+                <input type="checkbox" id="roundingEnabled" checked />
+                <span>
+                  <strong>Округление покупок</strong>
+                  <small>Фиксированная средняя сумма ежедневного инвестирования.</small>
+                </span>
+              </label>
+              <div class="method-body">
+                <label class="field-label" for="roundingType">Вариант округления</label>
+                <select class="select" id="roundingType">
+                  <option value="10">До 10 ₽ → 5 ₽ в день</option>
+                  <option value="50" selected>До 50 ₽ → 25 ₽ в день</option>
+                  <option value="100">До 100 ₽ → 50 ₽ в день</option>
+                </select>
+              </div>
+            </article>
+
+            <article class="method-card" data-method="auto">
+              <label class="method-head">
+                <input type="checkbox" id="autoEnabled" />
+                <span>
+                  <strong>Автопополнение</strong>
+                  <small>Каждый день откладывается выбранная сумма.</small>
+                </span>
+              </label>
+              <div class="method-body">
+                <label class="field-label" for="dailyAutoAmount">Сумма в день, ₽</label>
+                <input class="input" id="dailyAutoAmount" type="number" min="0" step="1" value="50" />
+              </div>
+            </article>
+
+            <article class="method-card" data-method="cashback">
+              <label class="method-head">
+                <input type="checkbox" id="cashbackEnabled" />
+                <span>
+                  <strong>Перечисление кэшбэка</strong>
+                  <small>Покупка золота происходит один раз в конце каждого месяца.</small>
+                </span>
+              </label>
+              <div class="method-body">
+                <label class="field-label" for="cashbackAmount">Кэшбэк за месяц, ₽</label>
+                <input class="input" id="cashbackAmount" type="number" min="0" step="1" value="1000" />
+              </div>
+            </article>
+
+            <article class="method-card" data-method="coupons">
+              <label class="method-head">
+                <input type="checkbox" id="couponsEnabled" />
+                <span>
+                  <strong>Купоны с облигаций</strong>
+                  <small>На сумму купона покупается золото в день выплаты.</small>
+                </span>
+              </label>
+              <div class="method-body">
+                <div class="input-grid">
+                  <div>
+                    <label class="field-label" for="couponAmount">Сумма купона, ₽</label>
+                    <input class="input" id="couponAmount" type="number" min="0" step="1" value="3000" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="couponFrequency">Периодичность</label>
+                    <select class="select" id="couponFrequency">
+                      <option value="monthly">Раз в месяц</option>
+                      <option value="quarterly" selected>Раз в квартал</option>
+                      <option value="halfyear">Раз в полгода</option>
+                      <option value="yearly">Раз в год</option>
+                    </select>
+                  </div>
+                </div>
+                <p class="hint">В этой версии датой выплаты считается последний календарный день месяца, квартала, полугодия или года.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" type="submit">Рассчитать</button>
+        </div>
+        <p class="footer-note">
+          Расчёт не является инвестиционной рекомендацией. Он показывает исторический сценарий по данным, встроенным в код.
+        </p>
+      </form>
+
+      <section class="card results-card" id="resultsCard">
+        <h2>Результаты</h2>
+        <p class="section-note" id="resultSubtitle">Нажмите «Рассчитать», чтобы увидеть итог, график и таблицу по годам.</p>
+
+        <div class="data-meta">
+          <span class="pill" id="dataRangePill">Диапазон данных: —</span>
+          <span class="pill" id="currentPricePill">Текущая цена: —</span>
+        </div>
+
+        <div class="warning" id="warningBox"></div>
+
+        <div class="empty-state" id="emptyState">
+          Выберите период и хотя бы один способ накопления. Например, округление до 50 ₽ означает инвестицию 25 ₽ каждый календарный день.
+        </div>
+
+        <div id="resultContent" hidden>
+          <div class="kpi-grid">
+            <div class="kpi main">
+              <span>Текущая стоимость золота</span>
+              <strong id="currentValue">—</strong>
+            </div>
+            <div class="kpi">
+              <span>Всего инвестировано</span>
+              <strong id="investedValue">—</strong>
+            </div>
+            <div class="kpi">
+              <span>Накоплено золота</span>
+              <strong id="gramsValue">—</strong>
+            </div>
+            <div class="kpi">
+              <span>Прибыль / убыток</span>
+              <strong id="profitValue">—</strong>
+            </div>
+            <div class="kpi">
+              <span>Доходность</span>
+              <strong id="returnValue">—</strong>
+            </div>
+          </div>
+
+          <div class="visual-card">
+            <h2>График роста портфеля</h2>
+            <p class="section-note">Стоимость накопленных граммов на конец каждого года по цене золота на эту дату.</p>
+            <div class="chart-wrap">
+              <canvas id="portfolioChart"></canvas>
+            </div>
+          </div>
+
+          <div class="visual-card">
+            <h2>Таблица по годам</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Год</th>
+                    <th>Инвестировано за год</th>
+                    <th>Накоплено граммов</th>
+                    <th>Стоимость на конец года</th>
+                  </tr>
+                </thead>
+                <tbody id="yearRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    // Исторические цены золота из загруженной таблицы.
+    // date — дата, price — цена 1 грамма золота в рублях.
+    const GOLD_PRICE_DATA = [
+  { date: '2016-01-11', price: 2690.1 },
+  { date: '2016-01-12', price: 2653 },
+  { date: '2016-01-13', price: 2650 },
+  { date: '2016-01-15', price: 2658 },
+  { date: '2016-01-18', price: 2745.7 },
+  { date: '2016-01-19', price: 2729.4 },
+  { date: '2016-01-20', price: 2884.8 },
+  { date: '2016-01-21', price: 2917 },
+  { date: '2016-01-22', price: 2773.2 },
+  { date: '2016-01-25', price: 2810.3 },
+  { date: '2016-01-26', price: 2812 },
+  { date: '2016-01-27', price: 2832 },
+  { date: '2016-01-28', price: 2712 },
+  { date: '2016-01-29', price: 2680 },
+  { date: '2016-02-01', price: 2760 },
+  { date: '2016-02-02', price: 2879 },
+  { date: '2016-02-03', price: 2829 },
+  { date: '2016-02-04', price: 2837 },
+  { date: '2016-02-05', price: 2842 },
+  { date: '2016-02-08', price: 3043 },
+  { date: '2016-02-09', price: 3047 },
+  { date: '2016-02-10', price: 2996 },
+  { date: '2016-02-11', price: 3234 },
+  { date: '2016-02-12', price: 3165 },
+  { date: '2016-02-15', price: 3020 },
+  { date: '2016-02-16', price: 3000 },
+  { date: '2016-02-17', price: 2970 },
+  { date: '2016-02-18', price: 2985 },
+  { date: '2016-02-19', price: 3039 },
+  { date: '2016-02-24', price: 3001 },
+  { date: '2016-02-25', price: 2985 },
+  { date: '2016-02-26', price: 3000 },
+  { date: '2016-02-29', price: 2979 },
+  { date: '2016-03-01', price: 2920 },
+  { date: '2016-03-02', price: 2930 },
+  { date: '2016-03-03', price: 2960 },
+  { date: '2016-03-04', price: 2981 },
+  { date: '2016-03-07', price: 2939 },
+  { date: '2016-03-09', price: 2847 },
+  { date: '2016-03-10', price: 2924 },
+  { date: '2016-03-11', price: 2822 },
+  { date: '2016-03-14', price: 2778 },
+  { date: '2016-03-15', price: 2794 },
+  { date: '2016-03-16', price: 2807 },
+  { date: '2016-03-17', price: 2782 },
+  { date: '2016-03-18', price: 2766 },
+  { date: '2016-03-21', price: 2710 },
+  { date: '2016-03-22', price: 2710 },
+  { date: '2016-03-23', price: 2672 },
+  { date: '2016-03-24', price: 2694 },
+  { date: '2016-03-25', price: 2655 },
+  { date: '2016-03-28', price: 2675 },
+  { date: '2016-03-29', price: 2720 },
+  { date: '2016-03-30', price: 2678 },
+  { date: '2016-03-31', price: 2659 },
+  { date: '2016-04-01', price: 2680 },
+  { date: '2016-04-04', price: 2680 },
+  { date: '2016-04-05', price: 2708 },
+  { date: '2016-04-06', price: 2698 },
+  { date: '2016-04-07', price: 2727 },
+  { date: '2016-04-11', price: 2691 },
+  { date: '2016-04-12', price: 2680 },
+  { date: '2016-04-13', price: 2652 },
+  { date: '2016-04-14', price: 2595 },
+  { date: '2016-04-15', price: 2626 },
+  { date: '2016-04-18', price: 2685 },
+  { date: '2016-04-19', price: 2648 },
+  { date: '2016-04-20', price: 2638 },
+  { date: '2016-04-21', price: 2651 },
+  { date: '2016-04-22', price: 2645 },
+  { date: '2016-04-25', price: 2656 },
+  { date: '2016-04-27', price: 2604 },
+  { date: '2016-04-28', price: 2635 },
+  { date: '2016-04-29', price: 2673 },
+  { date: '2016-05-04', price: 2717 },
+  { date: '2016-05-05', price: 2700 },
+  { date: '2016-05-06', price: 2730 },
+  { date: '2016-05-10', price: 2690 },
+  { date: '2016-05-12', price: 2674 },
+  { date: '2016-05-13', price: 2662 },
+  { date: '2016-05-16', price: 2673 },
+  { date: '2016-05-18', price: 2665 },
+  { date: '2016-05-19', price: 2675 },
+  { date: '2016-05-20', price: 2693 },
+  { date: '2016-05-23', price: 2683 },
+  { date: '2016-05-24', price: 2632 },
+  { date: '2016-05-25', price: 2568 },
+  { date: '2016-05-26', price: 2585 },
+  { date: '2016-05-30', price: 2560 },
+  { date: '2016-05-31', price: 2576 },
+  { date: '2016-06-01', price: 2625 },
+  { date: '2016-06-02', price: 2624 },
+  { date: '2016-06-06', price: 2617 },
+  { date: '2016-06-07', price: 2583 },
+  { date: '2016-06-08', price: 2593 },
+  { date: '2016-06-09', price: 2610 },
+  { date: '2016-06-10', price: 2627 },
+  { date: '2016-06-14', price: 2715 },
+  { date: '2016-06-15', price: 2693 },
+  { date: '2016-06-16', price: 2715 },
+  { date: '2016-06-17', price: 2693 },
+  { date: '2016-06-20', price: 2634 },
+  { date: '2016-06-21', price: 2610 },
+  { date: '2016-06-22', price: 2625 },
+  { date: '2016-06-23', price: 2609 },
+  { date: '2016-06-24', price: 2762 },
+  { date: '2016-06-27', price: 2769 },
+  { date: '2016-06-28', price: 2725 },
+  { date: '2016-06-29', price: 2720 },
+  { date: '2016-06-30', price: 2722 },
+  { date: '2016-07-01', price: 2747 },
+  { date: '2016-07-04', price: 2773 },
+  { date: '2016-07-06', price: 2844 },
+  { date: '2016-07-07', price: 2808 },
+  { date: '2016-07-08', price: 2780 },
+  { date: '2016-07-11', price: 2789.5 },
+  { date: '2016-07-15', price: 2698 },
+  { date: '2016-07-19', price: 2714 },
+  { date: '2016-07-20', price: 2686 },
+  { date: '2016-07-22', price: 2752 },
+  { date: '2016-07-25', price: 2737 },
+  { date: '2016-07-26', price: 2816 },
+  { date: '2016-07-27', price: 2805 },
+  { date: '2016-07-28', price: 2864 },
+  { date: '2016-07-29', price: 2880 },
+  { date: '2016-08-01', price: 2891 },
+  { date: '2016-08-02', price: 2932 },
+  { date: '2016-08-03', price: 2885 },
+  { date: '2016-08-08', price: 2770 },
+  { date: '2016-08-09', price: 2789 },
+  { date: '2016-08-10', price: 2811 },
+  { date: '2016-08-11', price: 2763 },
+  { date: '2016-08-12', price: 2806 },
+  { date: '2016-08-15', price: 2756 },
+  { date: '2016-08-16', price: 2760 },
+  { date: '2016-08-18', price: 2765 },
+  { date: '2016-08-19', price: 2758 },
+  { date: '2016-08-22', price: 2779 },
+  { date: '2016-08-24', price: 2763 },
+  { date: '2016-08-25', price: 2742 },
+  { date: '2016-08-29', price: 2758 },
+  { date: '2016-08-30', price: 2750 },
+  { date: '2016-08-31', price: 2742 },
+  { date: '2016-09-01', price: 2784 },
+  { date: '2016-09-05', price: 2774 },
+  { date: '2016-09-06', price: 2786 },
+  { date: '2016-09-08', price: 2739 },
+  { date: '2016-09-09', price: 2773 },
+  { date: '2016-09-12', price: 2782 },
+  { date: '2016-09-13', price: 2770 },
+  { date: '2016-09-14', price: 2765 },
+  { date: '2016-09-16', price: 2742 },
+  { date: '2016-09-19', price: 2733 },
+  { date: '2016-09-20', price: 2739 },
+  { date: '2016-09-21', price: 2736 },
+  { date: '2016-09-22', price: 2733 },
+  { date: '2016-09-23', price: 2733 },
+  { date: '2016-09-26', price: 2748 },
+  { date: '2016-09-27', price: 2720 },
+  { date: '2016-09-28', price: 2727 },
+  { date: '2016-09-29', price: 2671 },
+  { date: '2016-09-30', price: 2691 },
+  { date: '2016-10-03', price: 2624 },
+  { date: '2016-10-04', price: 2568 },
+  { date: '2016-10-05', price: 2540 },
+  { date: '2016-10-06', price: 2509 },
+  { date: '2016-10-07', price: 2486 },
+  { date: '2016-10-11', price: 2520 },
+  { date: '2016-10-12', price: 2522 },
+  { date: '2016-10-13', price: 2561 },
+  { date: '2016-10-14', price: 2537 },
+  { date: '2016-10-17', price: 2542 },
+  { date: '2016-10-18', price: 2550 },
+  { date: '2016-10-19', price: 2550 },
+  { date: '2016-10-20', price: 2549 },
+  { date: '2016-10-21', price: 2543 },
+  { date: '2016-10-24', price: 2520 },
+  { date: '2016-10-25', price: 2535 },
+  { date: '2016-10-26', price: 2541 },
+  { date: '2016-10-27', price: 2565 },
+  { date: '2016-10-28', price: 2570 },
+  { date: '2016-10-31', price: 2578 },
+  { date: '2016-11-01', price: 2601 },
+  { date: '2016-11-02', price: 2675 },
+  { date: '2016-11-07', price: 2633 },
+  { date: '2016-11-08', price: 2630 },
+  { date: '2016-11-09', price: 2653 },
+  { date: '2016-11-11', price: 2638 },
+  { date: '2016-11-15', price: 2540 },
+  { date: '2016-11-16', price: 2545 },
+  { date: '2016-11-17', price: 2530 },
+  { date: '2016-11-18', price: 2528 },
+  { date: '2016-11-21', price: 2497 },
+  { date: '2016-11-22', price: 2504 },
+  { date: '2016-11-23', price: 2469 },
+  { date: '2016-11-24', price: 2459 },
+  { date: '2016-11-25', price: 2459 },
+  { date: '2016-11-28', price: 2471 },
+  { date: '2016-11-29', price: 2491 },
+  { date: '2016-11-30', price: 2422 },
+  { date: '2016-12-01', price: 2411 },
+  { date: '2016-12-02', price: 2422 },
+  { date: '2016-12-06', price: 2397 },
+  { date: '2016-12-07', price: 2397 },
+  { date: '2016-12-09', price: 2359 },
+  { date: '2016-12-12', price: 2280 },
+  { date: '2016-12-13', price: 2248 },
+  { date: '2016-12-14', price: 2290 },
+  { date: '2016-12-15', price: 2241 },
+  { date: '2016-12-16', price: 2240 },
+  { date: '2016-12-19', price: 2264 },
+  { date: '2016-12-20', price: 2251 },
+  { date: '2016-12-21', price: 2225 },
+  { date: '2016-12-22', price: 2215 },
+  { date: '2016-12-23', price: 2220 },
+  { date: '2016-12-27', price: 2240 },
+  { date: '2016-12-28', price: 2211 },
+  { date: '2016-12-29', price: 2243 },
+  { date: '2016-12-30', price: 2294 },
+  { date: '2017-01-09', price: 2268 },
+  { date: '2017-01-10', price: 2288 },
+  { date: '2017-01-11', price: 2295 },
+  { date: '2017-01-12', price: 2304 },
+  { date: '2017-01-13', price: 2292 },
+  { date: '2017-01-16', price: 2311 },
+  { date: '2017-01-18', price: 2320 },
+  { date: '2017-01-19', price: 2310 },
+  { date: '2017-01-20', price: 2314 },
+  { date: '2017-01-24', price: 2313 },
+  { date: '2017-01-25', price: 2286 },
+  { date: '2017-01-26', price: 2305 },
+  { date: '2017-01-27', price: 2279 },
+  { date: '2017-01-30', price: 2308 },
+  { date: '2017-01-31', price: 2335 },
+  { date: '2017-02-01', price: 2341 },
+  { date: '2017-02-02', price: 2341 },
+  { date: '2017-02-03', price: 2315 },
+  { date: '2017-02-06', price: 2328 },
+  { date: '2017-02-07', price: 2352 },
+  { date: '2017-02-08', price: 2365 },
+  { date: '2017-02-09', price: 2343 },
+  { date: '2017-02-10', price: 2308 },
+  { date: '2017-02-13', price: 2284 },
+  { date: '2017-02-14', price: 2272 },
+  { date: '2017-02-15', price: 2278 },
+  { date: '2017-02-16', price: 2277 },
+  { date: '2017-02-17', price: 2325 },
+  { date: '2017-02-20', price: 2314 },
+  { date: '2017-02-21', price: 2280 },
+  { date: '2017-02-22', price: 2305 },
+  { date: '2017-02-27', price: 2332 },
+  { date: '2017-02-28', price: 2340 },
+  { date: '2017-03-01', price: 2323 },
+  { date: '2017-03-02', price: 2336 },
+  { date: '2017-03-03', price: 2321 },
+  { date: '2017-03-06', price: 2300 },
+  { date: '2017-03-07', price: 2273 },
+  { date: '2017-03-09', price: 2298 },
+  { date: '2017-03-10', price: 2285 },
+  { date: '2017-03-13', price: 2298 },
+  { date: '2017-03-14', price: 2283 },
+  { date: '2017-03-15', price: 2280 },
+  { date: '2017-03-16', price: 2280 },
+  { date: '2017-03-17', price: 2290 },
+  { date: '2017-03-20', price: 2270 },
+  { date: '2017-03-21', price: 2270 },
+  { date: '2017-03-22', price: 2318 },
+  { date: '2017-03-23', price: 2310 },
+  { date: '2017-03-24', price: 2300 },
+  { date: '2017-03-27', price: 2312 },
+  { date: '2017-03-29', price: 2280 },
+  { date: '2017-03-30', price: 2254.5 },
+  { date: '2017-03-31', price: 2250 },
+  { date: '2017-04-03', price: 2263.5 },
+  { date: '2017-04-04', price: 2284.5 },
+  { date: '2017-04-05', price: 2257.5 },
+  { date: '2017-04-06', price: 2272 },
+  { date: '2017-04-07', price: 2323 },
+  { date: '2017-04-10', price: 2312 },
+  { date: '2017-04-11', price: 2301.5 },
+  { date: '2017-04-17', price: 2323 },
+  { date: '2017-04-18', price: 2321 },
+  { date: '2017-04-19', price: 2312.5 },
+  { date: '2017-04-21', price: 2309 },
+  { date: '2017-04-24', price: 2290 },
+  { date: '2017-04-26', price: 2300 },
+  { date: '2017-04-27', price: 2318 },
+  { date: '2017-04-28', price: 2320.5 },
+  { date: '2017-05-02', price: 2300 },
+  { date: '2017-05-03', price: 2299 },
+  { date: '2017-05-04', price: 2305 },
+  { date: '2017-05-05', price: 2292.5 },
+  { date: '2017-05-10', price: 2281.5 },
+  { date: '2017-05-12', price: 2260 },
+  { date: '2017-05-15', price: 2227 },
+  { date: '2017-05-16', price: 2234 },
+  { date: '2017-05-17', price: 2300 },
+  { date: '2017-05-18', price: 2345 },
+  { date: '2017-05-22', price: 2295 },
+  { date: '2017-05-23', price: 2291 },
+  { date: '2017-05-24', price: 2273 },
+  { date: '2017-05-25', price: 2268 },
+  { date: '2017-05-26', price: 2306.5 },
+  { date: '2017-05-29', price: 2304.5 },
+  { date: '2017-05-30', price: 2305 },
+  { date: '2017-05-31', price: 2311.5 },
+  { date: '2017-06-01', price: 2300 },
+  { date: '2017-06-02', price: 2303.5 },
+  { date: '2017-06-05', price: 2335 },
+  { date: '2017-06-06', price: 2357 },
+  { date: '2017-06-07', price: 2349 },
+  { date: '2017-06-08', price: 2335 },
+  { date: '2017-06-13', price: 2312 },
+  { date: '2017-06-14', price: 2345 },
+  { date: '2017-06-15', price: 2327 },
+  { date: '2017-06-16', price: 2329.5 },
+  { date: '2017-06-20', price: 2374 },
+  { date: '2017-06-21', price: 2402.5 },
+  { date: '2017-06-22', price: 2410.5 },
+  { date: '2017-06-23', price: 2410 },
+  { date: '2017-06-26', price: 2366.5 },
+  { date: '2017-06-27', price: 2374.5 },
+  { date: '2017-06-28', price: 2394 },
+  { date: '2017-06-29', price: 2365 },
+  { date: '2017-06-30', price: 2359 },
+  { date: '2017-07-03', price: 2337 },
+  { date: '2017-07-04', price: 2327 },
+  { date: '2017-07-05', price: 2360 },
+  { date: '2017-07-06', price: 2367 },
+  { date: '2017-07-10', price: 2338.5 },
+  { date: '2017-07-12', price: 2363 },
+  { date: '2017-07-13', price: 2354.5 },
+  { date: '2017-07-14', price: 2348.5 },
+  { date: '2017-07-19', price: 2360 },
+  { date: '2017-07-20', price: 2354 },
+  { date: '2017-07-21', price: 2359.5 },
+  { date: '2017-07-25', price: 2411 },
+  { date: '2017-07-26', price: 2397 },
+  { date: '2017-07-27', price: 2416 },
+  { date: '2017-07-28', price: 2402.5 },
+  { date: '2017-07-31', price: 2440 },
+  { date: '2017-08-01', price: 2448.5 },
+  { date: '2017-08-03', price: 2460 },
+  { date: '2017-08-04', price: 2442 },
+  { date: '2017-08-07', price: 2420.5 },
+  { date: '2017-08-08', price: 2412 },
+  { date: '2017-08-09', price: 2455 },
+  { date: '2017-08-10', price: 2470 },
+  { date: '2017-08-11', price: 2485 },
+  { date: '2017-08-14', price: 2456.5 },
+  { date: '2017-08-15', price: 2443.5 },
+  { date: '2017-08-16', price: 2435 },
+  { date: '2017-08-17', price: 2442 },
+  { date: '2017-08-18', price: 2476.5 },
+  { date: '2017-08-21', price: 2446 },
+  { date: '2017-08-22', price: 2434 },
+  { date: '2017-08-24', price: 2440.5 },
+  { date: '2017-08-25', price: 2445 },
+  { date: '2017-08-28', price: 2440 },
+  { date: '2017-08-29', price: 2490.5 },
+  { date: '2017-08-30', price: 2454 },
+  { date: '2017-08-31', price: 2450 },
+  { date: '2017-09-01', price: 2444 },
+  { date: '2017-09-04', price: 2480 },
+  { date: '2017-09-05', price: 2460 },
+  { date: '2017-09-06', price: 2455 },
+  { date: '2017-09-07', price: 2453 },
+  { date: '2017-09-08', price: 2477.5 },
+  { date: '2017-09-11', price: 2455 },
+  { date: '2017-09-12', price: 2465 },
+  { date: '2017-09-13', price: 2469 },
+  { date: '2017-09-14', price: 2455 },
+  { date: '2017-09-15', price: 2445 },
+  { date: '2017-09-18', price: 2436 },
+  { date: '2017-09-19', price: 2438 },
+  { date: '2017-09-20', price: 2436 },
+  { date: '2017-09-21', price: 2401 },
+  { date: '2017-09-22', price: 2397 },
+  { date: '2017-09-25', price: 2385 },
+  { date: '2017-09-26', price: 2407 },
+  { date: '2017-09-27', price: 2400 },
+  { date: '2017-09-29', price: 2382.5 },
+  { date: '2017-10-03', price: 2365 },
+  { date: '2017-10-04', price: 2365.5 },
+  { date: '2017-10-05', price: 2350 },
+  { date: '2017-10-06', price: 2357.5 },
+  { date: '2017-10-09', price: 2402 },
+  { date: '2017-10-11', price: 2395 },
+  { date: '2017-10-12', price: 2399 },
+  { date: '2017-10-13', price: 2393 },
+  { date: '2017-10-16', price: 2398.5 },
+  { date: '2017-10-18', price: 2358.5 },
+  { date: '2017-10-19', price: 2374 },
+  { date: '2017-10-20', price: 2369 },
+  { date: '2017-10-23', price: 2350 },
+  { date: '2017-10-24', price: 2358 },
+  { date: '2017-10-25', price: 2357.5 },
+  { date: '2017-10-26', price: 2370 },
+  { date: '2017-10-27', price: 2375 },
+  { date: '2017-10-31', price: 2382 },
+  { date: '2017-11-01', price: 2392 },
+  { date: '2017-11-02', price: 2400 },
+  { date: '2017-11-03', price: 2405 },
+  { date: '2017-11-07', price: 2415 },
+  { date: '2017-11-08', price: 2449 },
+  { date: '2017-11-09', price: 2449 },
+  { date: '2017-11-10', price: 2447 },
+  { date: '2017-11-13', price: 2441 },
+  { date: '2017-11-14', price: 2474.5 },
+  { date: '2017-11-15', price: 2475.5 },
+  { date: '2017-11-16', price: 2463.5 },
+  { date: '2017-11-17', price: 2458 },
+  { date: '2017-11-20', price: 2464 },
+  { date: '2017-11-21', price: 2435 },
+  { date: '2017-11-22', price: 2428 },
+  { date: '2017-11-27', price: 2418 },
+  { date: '2017-11-29', price: 2427 },
+  { date: '2017-11-30', price: 2405.5 },
+  { date: '2017-12-04', price: 2413.5 },
+  { date: '2017-12-05', price: 2403.5 },
+  { date: '2017-12-07', price: 2393 },
+  { date: '2017-12-08', price: 2374.5 },
+  { date: '2017-12-11', price: 2371.5 },
+  { date: '2017-12-12', price: 2352 },
+  { date: '2017-12-13', price: 2356.5 },
+  { date: '2017-12-14', price: 2375 },
+  { date: '2017-12-15', price: 2380 },
+  { date: '2017-12-18', price: 2370 },
+  { date: '2017-12-19', price: 2382 },
+  { date: '2017-12-20', price: 2385.5 },
+  { date: '2017-12-21', price: 2381 },
+  { date: '2017-12-22', price: 2377.5 },
+  { date: '2017-12-26', price: 2375.5 },
+  { date: '2017-12-27', price: 2384 },
+  { date: '2017-12-28', price: 2388.5 },
+  { date: '2017-12-29', price: 2398.5 },
+  { date: '2018-01-09', price: 2411.5 },
+  { date: '2018-01-10', price: 2416.5 },
+  { date: '2018-01-11', price: 2413 },
+  { date: '2018-01-12', price: 2420.5 },
+  { date: '2018-01-15', price: 2432 },
+  { date: '2018-01-16', price: 2420.5 },
+  { date: '2018-01-17', price: 2440 },
+  { date: '2018-01-18', price: 2420 },
+  { date: '2018-01-19', price: 2424 },
+  { date: '2018-01-22', price: 2423.5 },
+  { date: '2018-01-23', price: 2432.5 },
+  { date: '2018-01-24', price: 2450 },
+  { date: '2018-01-25', price: 2418 },
+  { date: '2018-01-26', price: 2424 },
+  { date: '2018-01-29', price: 2432 },
+  { date: '2018-01-30', price: 2430 },
+  { date: '2018-01-31', price: 2427 },
+  { date: '2018-02-01', price: 2429 },
+  { date: '2018-02-02', price: 2432.5 },
+  { date: '2018-02-05', price: 2463 },
+  { date: '2018-02-06', price: 2471 },
+  { date: '2018-02-07', price: 2441 },
+  { date: '2018-02-08', price: 2439 },
+  { date: '2018-02-09', price: 2464.5 },
+  { date: '2018-02-12', price: 2461 },
+  { date: '2018-02-13', price: 2465 },
+  { date: '2018-02-14', price: 2470 },
+  { date: '2018-02-15', price: 2467.5 },
+  { date: '2018-02-19', price: 2444 },
+  { date: '2018-02-22', price: 2416 },
+  { date: '2018-02-26', price: 2409.5 },
+  { date: '2018-02-27', price: 2393 },
+  { date: '2018-02-28', price: 2380 },
+  { date: '2018-03-02', price: 2428 },
+  { date: '2018-03-05', price: 2414 },
+  { date: '2018-03-07', price: 2435.5 },
+  { date: '2018-03-09', price: 2417.5 },
+  { date: '2018-03-12', price: 2409 },
+  { date: '2018-03-13', price: 2409.5 },
+  { date: '2018-03-14', price: 2431 },
+  { date: '2018-03-15', price: 2429 },
+  { date: '2018-03-16', price: 2441 },
+  { date: '2018-03-19', price: 2439.5 },
+  { date: '2018-03-20', price: 2440 },
+  { date: '2018-03-21', price: 2431 },
+  { date: '2018-03-22', price: 2447 },
+  { date: '2018-03-23', price: 2474.5 },
+  { date: '2018-03-26', price: 2501 },
+  { date: '2018-03-27', price: 2469.5 },
+  { date: '2018-03-28', price: 2474.5 },
+  { date: '2018-03-29', price: 2444.5 },
+  { date: '2018-04-02', price: 2480 },
+  { date: '2018-04-03', price: 2480 },
+  { date: '2018-04-04', price: 2489 },
+  { date: '2018-04-05', price: 2464 },
+  { date: '2018-04-06', price: 2487.5 },
+  { date: '2018-04-09', price: 2573.5 },
+  { date: '2018-04-10', price: 2718.5 },
+  { date: '2018-04-11', price: 2709 },
+  { date: '2018-04-12', price: 2652.5 },
+  { date: '2018-04-13', price: 2658.5 },
+  { date: '2018-04-16', price: 2679.5 },
+  { date: '2018-04-17', price: 2662.5 },
+  { date: '2018-04-18', price: 2675 },
+  { date: '2018-04-19', price: 2648 },
+  { date: '2018-04-20', price: 2642 },
+  { date: '2018-04-23', price: 2641 },
+  { date: '2018-04-24', price: 2627 },
+  { date: '2018-04-26', price: 2669 },
+  { date: '2018-04-27', price: 2650 },
+  { date: '2018-05-03', price: 2670 },
+  { date: '2018-05-07', price: 2649 },
+  { date: '2018-05-08', price: 2665 },
+  { date: '2018-05-10', price: 2631 },
+  { date: '2018-05-11', price: 2619 },
+  { date: '2018-05-14', price: 2616 },
+  { date: '2018-05-15', price: 2602 },
+  { date: '2018-05-16', price: 2589.5 },
+  { date: '2018-05-17', price: 2571 },
+  { date: '2018-05-18', price: 2575 },
+  { date: '2018-05-21', price: 2565 },
+  { date: '2018-05-22', price: 2550.5 },
+  { date: '2018-05-23', price: 2567.5 },
+  { date: '2018-05-24', price: 2567 },
+  { date: '2018-05-25', price: 2610 },
+  { date: '2018-05-28', price: 2603 },
+  { date: '2018-05-29', price: 2610 },
+  { date: '2018-05-30', price: 2604 },
+  { date: '2018-05-31', price: 2606.5 },
+  { date: '2018-06-01', price: 2584.5 },
+  { date: '2018-06-04', price: 2586 },
+  { date: '2018-06-05', price: 2591.5 },
+  { date: '2018-06-06', price: 2590 },
+  { date: '2018-06-07', price: 2589.5 },
+  { date: '2018-06-08', price: 2600 },
+  { date: '2018-06-09', price: 2580 },
+  { date: '2018-06-13', price: 2610 },
+  { date: '2018-06-14', price: 2613 },
+  { date: '2018-06-15', price: 2590 },
+  { date: '2018-06-18', price: 2611 },
+  { date: '2018-06-19', price: 2610.5 },
+  { date: '2018-06-20', price: 2600.5 },
+  { date: '2018-06-21', price: 2593 },
+  { date: '2018-06-22', price: 2571.5 },
+  { date: '2018-06-25', price: 2559 },
+  { date: '2018-06-26', price: 2551 },
+  { date: '2018-06-27', price: 2544 },
+  { date: '2018-06-28', price: 2541 },
+  { date: '2018-06-29', price: 2527 },
+  { date: '2018-07-02', price: 2537.5 },
+  { date: '2018-07-03', price: 2542 },
+  { date: '2018-07-04', price: 2552 },
+  { date: '2018-07-05', price: 2543 },
+  { date: '2018-07-06', price: 2545 },
+  { date: '2018-07-09', price: 2527 },
+  { date: '2018-07-10', price: 2500 },
+  { date: '2018-07-11', price: 2490.5 },
+  { date: '2018-07-12', price: 2483.5 },
+  { date: '2018-07-13', price: 2482 },
+  { date: '2018-07-16', price: 2481 },
+  { date: '2018-07-17', price: 2476 },
+  { date: '2018-07-18', price: 2475 },
+  { date: '2018-07-19', price: 2480 },
+  { date: '2018-07-20', price: 2508.5 },
+  { date: '2018-07-23', price: 2486.5 },
+  { date: '2018-07-24', price: 2477 },
+  { date: '2018-07-25', price: 2485.5 },
+  { date: '2018-07-26', price: 2474 },
+  { date: '2018-07-27', price: 2467.5 },
+  { date: '2018-07-30', price: 2457 },
+  { date: '2018-07-31', price: 2445.5 },
+  { date: '2018-08-01', price: 2457 },
+  { date: '2018-08-02', price: 2477.5 },
+  { date: '2018-08-03', price: 2473 },
+  { date: '2018-08-06', price: 2477.5 },
+  { date: '2018-08-07', price: 2470 },
+  { date: '2018-08-08', price: 2519 },
+  { date: '2018-08-09', price: 2580.5 },
+  { date: '2018-08-10', price: 2626 },
+  { date: '2018-08-13', price: 2616 },
+  { date: '2018-08-14', price: 2560 },
+  { date: '2018-08-15', price: 2557.5 },
+  { date: '2018-08-16', price: 2526 },
+  { date: '2018-08-17', price: 2559 },
+  { date: '2018-08-20', price: 2571 },
+  { date: '2018-08-21', price: 2577 },
+  { date: '2018-08-22', price: 2604.5 },
+  { date: '2018-08-23', price: 2609 },
+  { date: '2018-08-24', price: 2606 },
+  { date: '2018-08-27', price: 2610.5 },
+  { date: '2018-08-28', price: 2630 },
+  { date: '2018-08-29', price: 2639 },
+  { date: '2018-08-30', price: 2635 },
+  { date: '2018-08-31', price: 2611 },
+  { date: '2018-09-03', price: 2630 },
+  { date: '2018-09-04', price: 2621 },
+  { date: '2018-09-05', price: 2621 },
+  { date: '2018-09-06', price: 2681 },
+  { date: '2018-09-07', price: 2673 },
+  { date: '2018-09-10', price: 2707 },
+  { date: '2018-09-11', price: 2670 },
+  { date: '2018-09-12', price: 2665 },
+  { date: '2018-09-13', price: 2636 },
+  { date: '2018-09-14', price: 2655.5 },
+  { date: '2018-09-17', price: 2625 },
+  { date: '2018-09-18', price: 2599.5 },
+  { date: '2018-09-19', price: 2578.5 },
+  { date: '2018-09-20', price: 2573.5 },
+  { date: '2018-09-21', price: 2559 },
+  { date: '2018-09-24', price: 2543 },
+  { date: '2018-09-25', price: 2538.5 },
+  { date: '2018-09-26', price: 2526.5 },
+  { date: '2018-09-27', price: 2499.5 },
+  { date: '2018-09-28', price: 2510.5 },
+  { date: '2018-10-01', price: 2506.5 },
+  { date: '2018-10-02', price: 2532 },
+  { date: '2018-10-03', price: 2540 },
+  { date: '2018-10-04', price: 2589.5 },
+  { date: '2018-10-05', price: 2575.5 },
+  { date: '2018-10-08', price: 2550 },
+  { date: '2018-10-09', price: 2550.5 },
+  { date: '2018-10-10', price: 2525 },
+  { date: '2018-10-11', price: 2605 },
+  { date: '2018-10-12', price: 2590.5 },
+  { date: '2018-10-15', price: 2592.5 },
+  { date: '2018-10-16', price: 2589.5 },
+  { date: '2018-10-17', price: 2581.5 },
+  { date: '2018-10-18', price: 2591.5 },
+  { date: '2018-10-19', price: 2589 },
+  { date: '2018-10-22', price: 2569.5 },
+  { date: '2018-10-23', price: 2602 },
+  { date: '2018-10-24', price: 2581.5 },
+  { date: '2018-10-25', price: 2600 },
+  { date: '2018-10-26', price: 2612.5 },
+  { date: '2018-10-29', price: 2591 },
+  { date: '2018-10-30', price: 2584 },
+  { date: '2018-10-31', price: 2562 },
+  { date: '2018-11-01', price: 2600 },
+  { date: '2018-11-02', price: 2603.5 },
+  { date: '2018-11-06', price: 2600 },
+  { date: '2018-11-07', price: 2608 },
+  { date: '2018-11-08', price: 2621 },
+  { date: '2018-11-09', price: 2637.5 },
+  { date: '2018-11-12', price: 2620.5 },
+  { date: '2018-11-13', price: 2621 },
+  { date: '2018-11-14', price: 2609.5 },
+  { date: '2018-11-15', price: 2577.5 },
+  { date: '2018-11-16', price: 2590.5 },
+  { date: '2018-11-19', price: 2588.5 },
+  { date: '2018-11-20', price: 2594.5 },
+  { date: '2018-11-21', price: 2598.5 },
+  { date: '2018-11-22', price: 2586 },
+  { date: '2018-11-23', price: 2604.5 },
+  { date: '2018-11-26', price: 2644 },
+  { date: '2018-11-27', price: 2622 },
+  { date: '2018-11-28', price: 2626.5 },
+  { date: '2018-11-29', price: 2610 },
+  { date: '2018-11-30', price: 2622 },
+  { date: '2018-12-03', price: 2638.5 },
+  { date: '2018-12-04', price: 2656 },
+  { date: '2018-12-05', price: 2655 },
+  { date: '2018-12-06', price: 2668.5 },
+  { date: '2018-12-07', price: 2669.5 },
+  { date: '2018-12-10', price: 2656 },
+  { date: '2018-12-11', price: 2653 },
+  { date: '2018-12-12', price: 2650 },
+  { date: '2018-12-13', price: 2645 },
+  { date: '2018-12-14', price: 2654 },
+  { date: '2018-12-17', price: 2662 },
+  { date: '2018-12-18', price: 2690 },
+  { date: '2018-12-19', price: 2715 },
+  { date: '2018-12-20', price: 2750 },
+  { date: '2018-12-21', price: 2775 },
+  { date: '2018-12-24', price: 2800 },
+  { date: '2018-12-25', price: 2750 },
+  { date: '2018-12-26', price: 2834 },
+  { date: '2018-12-27', price: 2856 },
+  { date: '2018-12-28', price: 2884 },
+  { date: '2018-12-29', price: 2912 },
+  { date: '2019-01-09', price: 2768 },
+  { date: '2019-01-10', price: 2778 },
+  { date: '2019-01-11', price: 2785.5 },
+  { date: '2019-01-14', price: 2784.5 },
+  { date: '2019-01-15', price: 2783.5 },
+  { date: '2019-01-16', price: 2766 },
+  { date: '2019-01-17', price: 2750 },
+  { date: '2019-01-18', price: 2726.5 },
+  { date: '2019-01-21', price: 2724 },
+  { date: '2019-01-22', price: 2739 },
+  { date: '2019-01-23', price: 2725.5 },
+  { date: '2019-01-24', price: 2716 },
+  { date: '2019-01-25', price: 2752 },
+  { date: '2019-01-28', price: 2760 },
+  { date: '2019-01-29', price: 2784 },
+  { date: '2019-01-30', price: 2780 },
+  { date: '2019-01-31', price: 2780 },
+  { date: '2019-02-01', price: 2779.5 },
+  { date: '2019-02-04', price: 2770 },
+  { date: '2019-02-05', price: 2771 },
+  { date: '2019-02-06', price: 2781.5 },
+  { date: '2019-02-07', price: 2777 },
+  { date: '2019-02-08', price: 2784.5 },
+  { date: '2019-02-11', price: 2763 },
+  { date: '2019-02-12', price: 2761 },
+  { date: '2019-02-13', price: 2750 },
+  { date: '2019-02-14', price: 2823 },
+  { date: '2019-02-15', price: 2822 },
+  { date: '2019-02-18', price: 2819 },
+  { date: '2019-02-19', price: 2829 },
+  { date: '2019-02-20', price: 2839.5 },
+  { date: '2019-02-21', price: 2794 },
+  { date: '2019-02-22', price: 2786 },
+  { date: '2019-02-25', price: 2796 },
+  { date: '2019-02-26', price: 2805.5 },
+  { date: '2019-02-27', price: 2801.5 },
+  { date: '2019-02-28', price: 2791.5 },
+  { date: '2019-03-01', price: 2758.5 },
+  { date: '2019-03-04', price: 2719 },
+  { date: '2019-03-05', price: 2718 },
+  { date: '2019-03-06', price: 2720 },
+  { date: '2019-03-07', price: 2726 },
+  { date: '2019-03-11', price: 2750.5 },
+  { date: '2019-03-12', price: 2743 },
+  { date: '2019-03-13', price: 2754 },
+  { date: '2019-03-14', price: 2726 },
+  { date: '2019-03-15', price: 2739 },
+  { date: '2019-03-18', price: 2697 },
+  { date: '2019-03-19', price: 2709.5 },
+  { date: '2019-03-20', price: 2695 },
+  { date: '2019-03-21', price: 2688.5 },
+  { date: '2019-03-22', price: 2728 },
+  { date: '2019-03-25', price: 2732.5 },
+  { date: '2019-03-26', price: 2723 },
+  { date: '2019-03-27', price: 2743.5 },
+  { date: '2019-03-28', price: 2714 },
+  { date: '2019-03-29', price: 2711 },
+  { date: '2019-04-01', price: 2710 },
+  { date: '2019-04-02', price: 2710.5 },
+  { date: '2019-04-03', price: 2700 },
+  { date: '2019-04-04', price: 2705 },
+  { date: '2019-04-05', price: 2700 },
+  { date: '2019-04-08', price: 2718.5 },
+  { date: '2019-04-09', price: 2710 },
+  { date: '2019-04-10', price: 2707.5 },
+  { date: '2019-04-11', price: 2689 },
+  { date: '2019-04-12', price: 2677.5 },
+  { date: '2019-04-15', price: 2656 },
+  { date: '2019-04-16', price: 2642 },
+  { date: '2019-04-17', price: 2623 },
+  { date: '2019-04-18', price: 2627.5 },
+  { date: '2019-04-19', price: 2618 },
+  { date: '2019-04-22', price: 2616.5 },
+  { date: '2019-04-23', price: 2600 },
+  { date: '2019-04-24', price: 2629 },
+  { date: '2019-04-25', price: 2654 },
+  { date: '2019-04-26', price: 2669 },
+  { date: '2019-04-29', price: 2652 },
+  { date: '2019-04-30', price: 2653.5 },
+  { date: '2019-05-06', price: 2685 },
+  { date: '2019-05-07', price: 2675 },
+  { date: '2019-05-08', price: 2694.5 },
+  { date: '2019-05-13', price: 2705 },
+  { date: '2019-05-14', price: 2724 },
+  { date: '2019-05-15', price: 2691 },
+  { date: '2019-05-16', price: 2676.5 },
+  { date: '2019-05-17', price: 2660 },
+  { date: '2019-05-20', price: 2650 },
+  { date: '2019-05-21', price: 2640 },
+  { date: '2019-05-22', price: 2630 },
+  { date: '2019-05-23', price: 2645 },
+  { date: '2019-05-24', price: 2660 },
+  { date: '2019-05-27', price: 2666.5 },
+  { date: '2019-05-28', price: 2661.5 },
+  { date: '2019-05-29', price: 2687 },
+  { date: '2019-05-30', price: 2693.5 },
+  { date: '2019-05-31', price: 2723 },
+  { date: '2019-06-03', price: 2753 },
+  { date: '2019-06-04', price: 2782 },
+  { date: '2019-06-05', price: 2806 },
+  { date: '2019-06-06', price: 2802.5 },
+  { date: '2019-06-07', price: 2805.5 },
+  { date: '2019-06-10', price: 2762.5 },
+  { date: '2019-06-13', price: 2773 },
+  { date: '2019-06-14', price: 2788.5 },
+  { date: '2019-06-17', price: 2762.5 },
+  { date: '2019-06-18', price: 2763.5 },
+  { date: '2019-06-19', price: 2764.5 },
+  { date: '2019-06-20', price: 2802 },
+  { date: '2019-06-21', price: 2840.5 },
+  { date: '2019-06-24', price: 2844 },
+  { date: '2019-06-25', price: 2895 },
+  { date: '2019-06-26', price: 2848 },
+  { date: '2019-06-27', price: 2847 },
+  { date: '2019-06-28', price: 2863 },
+  { date: '2019-07-01', price: 2817 },
+  { date: '2019-07-02', price: 2832 },
+  { date: '2019-07-03', price: 2896 },
+  { date: '2019-07-04', price: 2886 },
+  { date: '2019-07-05', price: 2854.5 },
+  { date: '2019-07-08', price: 2854 },
+  { date: '2019-07-09', price: 2850 },
+  { date: '2019-07-10', price: 2850 },
+  { date: '2019-07-11', price: 2852.5 },
+  { date: '2019-07-12', price: 2855 },
+  { date: '2019-07-15', price: 2853.5 },
+  { date: '2019-07-16', price: 2850 },
+  { date: '2019-07-17', price: 2866.5 },
+  { date: '2019-07-18', price: 2890 },
+  { date: '2019-07-19', price: 2907 },
+  { date: '2019-07-22', price: 2881 },
+  { date: '2019-07-23', price: 2895 },
+  { date: '2019-07-24', price: 2887.5 },
+  { date: '2019-07-25', price: 2894 },
+  { date: '2019-07-26', price: 2875 },
+  { date: '2019-07-29', price: 2893 },
+  { date: '2019-07-30', price: 2916.5 },
+  { date: '2019-07-31', price: 2905 },
+  { date: '2019-08-01', price: 2968 },
+  { date: '2019-08-02', price: 2993.5 },
+  { date: '2019-08-05', price: 3075 },
+  { date: '2019-08-06', price: 3065 },
+  { date: '2019-08-07', price: 3140 },
+  { date: '2019-08-08', price: 3125 },
+  { date: '2019-08-09', price: 3142.5 },
+  { date: '2019-08-12', price: 3172 },
+  { date: '2019-08-13', price: 3118.5 },
+  { date: '2019-08-14', price: 3204 },
+  { date: '2019-08-15', price: 3233 },
+  { date: '2019-08-16', price: 3223.5 },
+  { date: '2019-08-19', price: 3225 },
+  { date: '2019-08-20', price: 3219.5 },
+  { date: '2019-08-21', price: 3185 },
+  { date: '2019-08-22', price: 3169 },
+  { date: '2019-08-23', price: 3205 },
+  { date: '2019-08-26', price: 3245 },
+  { date: '2019-08-27', price: 3299.5 },
+  { date: '2019-08-28', price: 3313 },
+  { date: '2019-08-29', price: 3278 },
+  { date: '2019-08-30', price: 3269 },
+  { date: '2019-09-02', price: 3265 },
+  { date: '2019-09-03', price: 3332 },
+  { date: '2019-09-04', price: 3301.5 },
+  { date: '2019-09-05', price: 3200 },
+  { date: '2019-09-06', price: 3214.5 },
+  { date: '2019-09-09', price: 3159.5 },
+  { date: '2019-09-10', price: 3144 },
+  { date: '2019-09-11', price: 3146 },
+  { date: '2019-09-12', price: 3155 },
+  { date: '2019-09-13', price: 3089 },
+  { date: '2019-09-16', price: 3099 },
+  { date: '2019-09-17', price: 3099.5 },
+  { date: '2019-09-19', price: 3080 },
+  { date: '2019-09-20', price: 3094 },
+  { date: '2019-09-23', price: 3127 },
+  { date: '2019-09-24', price: 3131 },
+  { date: '2019-09-25', price: 3100 },
+  { date: '2019-09-27', price: 3091 },
+  { date: '2019-09-30', price: 3097.5 },
+  { date: '2019-10-01', price: 3108 },
+  { date: '2019-10-02', price: 3140 },
+  { date: '2019-10-03', price: 3156 },
+  { date: '2019-10-04', price: 3140 },
+  { date: '2019-10-07', price: 3135.5 },
+  { date: '2019-10-08', price: 3153.5 },
+  { date: '2019-10-10', price: 3095 },
+  { date: '2019-10-11', price: 3051 },
+  { date: '2019-10-14', price: 3085 },
+  { date: '2019-10-15', price: 3073.5 },
+  { date: '2019-10-16', price: 3063 },
+  { date: '2019-10-17', price: 3064.5 },
+  { date: '2019-10-18', price: 3069 },
+  { date: '2019-10-23', price: 3067.5 },
+  { date: '2019-10-24', price: 3065 },
+  { date: '2019-10-28', price: 3079.5 },
+  { date: '2019-10-29', price: 3054.5 },
+  { date: '2019-10-30', price: 3076 },
+  { date: '2019-10-31', price: 3110 },
+  { date: '2019-11-01', price: 3080 },
+  { date: '2019-11-05', price: 3046 },
+  { date: '2019-11-06', price: 3038 },
+  { date: '2019-11-07', price: 2981 },
+  { date: '2019-11-08', price: 3017 },
+  { date: '2019-11-11', price: 2992.5 },
+  { date: '2019-11-12', price: 2992 },
+  { date: '2019-11-13', price: 3027 },
+  { date: '2019-11-14', price: 3018.5 },
+  { date: '2019-11-18', price: 3017.5 },
+  { date: '2019-11-19', price: 3003.5 },
+  { date: '2019-11-20', price: 3027 },
+  { date: '2019-11-21', price: 3012 },
+  { date: '2019-11-22', price: 3008 },
+  { date: '2019-11-25', price: 2990.5 },
+  { date: '2019-11-26', price: 2989 },
+  { date: '2019-11-27', price: 2990 },
+  { date: '2019-11-29', price: 3006.5 },
+  { date: '2019-12-02', price: 3009.5 },
+  { date: '2019-12-03', price: 3035 },
+  { date: '2019-12-04', price: 3029 },
+  { date: '2019-12-05', price: 3030 },
+  { date: '2019-12-06', price: 2999.5 },
+  { date: '2019-12-09', price: 2994.5 },
+  { date: '2019-12-10', price: 2998 },
+  { date: '2019-12-11', price: 2997.5 },
+  { date: '2019-12-12', price: 2963 },
+  { date: '2019-12-13', price: 2958 },
+  { date: '2019-12-16', price: 2965.5 },
+  { date: '2019-12-17', price: 2964 },
+  { date: '2019-12-18', price: 2963.5 },
+  { date: '2019-12-19', price: 2964.5 },
+  { date: '2019-12-20', price: 2953.5 },
+  { date: '2019-12-23', price: 2971 },
+  { date: '2019-12-24', price: 2987.5 },
+  { date: '2019-12-26', price: 3017 },
+  { date: '2019-12-27', price: 3014.5 },
+  { date: '2019-12-30', price: 3018 },
+  { date: '2020-01-09', price: 3061.5 },
+  { date: '2020-01-10', price: 3061.5 },
+  { date: '2020-01-13', price: 3054 },
+  { date: '2020-01-14', price: 3045 },
+  { date: '2020-01-15', price: 3067 },
+  { date: '2020-01-17', price: 3074 },
+  { date: '2020-01-20', price: 3090.5 },
+  { date: '2020-01-21', price: 3097 },
+  { date: '2020-01-22', price: 3102 },
+  { date: '2020-01-23', price: 3111 },
+  { date: '2020-01-24', price: 3135.5 },
+  { date: '2020-01-27', price: 3198.5 },
+  { date: '2020-01-28', price: 3148.5 },
+  { date: '2020-01-29', price: 3170 },
+  { date: '2020-01-30', price: 3212 },
+  { date: '2020-01-31', price: 3229.5 },
+  { date: '2020-02-03', price: 3217 },
+  { date: '2020-02-04', price: 3136 },
+  { date: '2020-02-05', price: 3130 },
+  { date: '2020-02-06', price: 3186.5 },
+  { date: '2020-02-07', price: 3230.5 },
+  { date: '2020-02-10', price: 3244.5 },
+  { date: '2020-02-11', price: 3191 },
+  { date: '2020-02-12', price: 3178.5 },
+  { date: '2020-02-13', price: 3215 },
+  { date: '2020-02-14', price: 3225.5 },
+  { date: '2020-02-17', price: 3225 },
+  { date: '2020-02-18', price: 3286.5 },
+  { date: '2020-02-19', price: 3286 },
+  { date: '2020-02-20', price: 3348 },
+  { date: '2020-02-21', price: 3400 },
+  { date: '2020-02-25', price: 3480 },
+  { date: '2020-02-26', price: 3435 },
+  { date: '2020-02-27', price: 3525.5 },
+  { date: '2020-02-28', price: 3505 },
+  { date: '2020-03-02', price: 3429 },
+  { date: '2020-03-03', price: 3417.5 },
+  { date: '2020-03-04', price: 3480 },
+  { date: '2020-03-05', price: 3600 },
+  { date: '2020-03-06', price: 3627 },
+  { date: '2020-03-10', price: 3831.5 },
+  { date: '2020-03-11', price: 3850 },
+  { date: '2020-03-12', price: 3738 },
+  { date: '2020-03-13', price: 3577 },
+  { date: '2020-03-16', price: 3558 },
+  { date: '2020-03-17', price: 3695 },
+  { date: '2020-03-18', price: 3841.5 },
+  { date: '2020-03-19', price: 3791.5 },
+  { date: '2020-03-20', price: 3795 },
+  { date: '2020-03-23', price: 4000 },
+  { date: '2020-03-24', price: 4116 },
+  { date: '2020-03-25', price: 4040 },
+  { date: '2020-03-26', price: 4061 },
+  { date: '2020-03-27', price: 4133 },
+  { date: '2020-03-30', price: 4145.5 },
+  { date: '2020-03-31', price: 3993 },
+  { date: '2020-04-01', price: 4035.5 },
+  { date: '2020-04-02', price: 4033 },
+  { date: '2020-04-03', price: 4011.5 },
+  { date: '2020-04-06', price: 4039 },
+  { date: '2020-04-07', price: 4018.5 },
+  { date: '2020-04-08', price: 4003.5 },
+  { date: '2020-04-09', price: 3969.5 },
+  { date: '2020-04-10', price: 4000.5 },
+  { date: '2020-04-13', price: 4061.5 },
+  { date: '2020-04-14', price: 4068 },
+  { date: '2020-04-15', price: 4147.5 },
+  { date: '2020-04-16', price: 4114.5 },
+  { date: '2020-04-17', price: 4023 },
+  { date: '2020-04-20', price: 4101 },
+  { date: '2020-04-21', price: 4164 },
+  { date: '2020-04-22', price: 4173 },
+  { date: '2020-04-23', price: 4150.5 },
+  { date: '2020-04-24', price: 4118 },
+  { date: '2020-04-27', price: 4100 },
+  { date: '2020-04-28', price: 4065 },
+  { date: '2020-04-29', price: 4003 },
+  { date: '2020-04-30', price: 4050.5 },
+  { date: '2020-05-06', price: 4048 },
+  { date: '2020-05-07', price: 4102 },
+  { date: '2020-05-08', price: 4020 },
+  { date: '2020-05-12', price: 4000 },
+  { date: '2020-05-13', price: 4068 },
+  { date: '2020-05-14', price: 4119 },
+  { date: '2020-05-15', price: 4134 },
+  { date: '2020-05-18', price: 4045 },
+  { date: '2020-05-19', price: 4051.5 },
+  { date: '2020-05-20', price: 3997.5 },
+  { date: '2020-05-21', price: 3935 },
+  { date: '2020-05-22', price: 3990 },
+  { date: '2020-05-25', price: 3980 },
+  { date: '2020-05-26', price: 3903.5 },
+  { date: '2020-05-27', price: 3903.5 },
+  { date: '2020-05-28', price: 3880 },
+  { date: '2020-05-29', price: 3932 },
+  { date: '2020-06-01', price: 3871 },
+  { date: '2020-06-02', price: 3830 },
+  { date: '2020-06-03', price: 3733.5 },
+  { date: '2020-06-04', price: 3801 },
+  { date: '2020-06-05', price: 3681.6 },
+  { date: '2020-06-08', price: 3728.7 },
+  { date: '2020-06-09', price: 3777.5 },
+  { date: '2020-06-10', price: 3806 },
+  { date: '2020-06-11', price: 3889.5 },
+  { date: '2020-06-15', price: 3866 },
+  { date: '2020-06-16', price: 3867.5 },
+  { date: '2020-06-17', price: 3866.5 },
+  { date: '2020-06-18', price: 3854.5 },
+  { date: '2020-06-19', price: 3882.8 },
+  { date: '2020-06-22', price: 3915 },
+  { date: '2020-06-23', price: 3892.5 },
+  { date: '2020-06-25', price: 3918 },
+  { date: '2020-06-26', price: 3924 },
+  { date: '2020-06-29', price: 3992 },
+  { date: '2020-06-30', price: 4080 },
+  { date: '2020-07-02', price: 4025.5 },
+  { date: '2020-07-03', price: 4076 },
+  { date: '2020-07-06', price: 4094.5 },
+  { date: '2020-07-07', price: 4110.4 },
+  { date: '2020-07-08', price: 4151.5 },
+  { date: '2020-07-09', price: 4100 },
+  { date: '2020-07-10', price: 4100 },
+  { date: '2020-07-13', price: 4113.5 },
+  { date: '2020-07-14', price: 4127.9 },
+  { date: '2020-07-15', price: 4133.5 },
+  { date: '2020-07-16', price: 4126.1 },
+  { date: '2020-07-17', price: 4169 },
+  { date: '2020-07-20', price: 4172 },
+  { date: '2020-07-21', price: 4174.4 },
+  { date: '2020-07-22', price: 4251 },
+  { date: '2020-07-23', price: 4325 },
+  { date: '2020-07-24', price: 4394 },
+  { date: '2020-07-27', price: 4459 },
+  { date: '2020-07-28', price: 4534.5 },
+  { date: '2020-07-29', price: 4604 },
+  { date: '2020-07-30', price: 4604.5 },
+  { date: '2020-07-31', price: 4690 },
+  { date: '2020-08-03', price: 4638.5 },
+  { date: '2020-08-04', price: 4723 },
+  { date: '2020-08-05', price: 4777.5 },
+  { date: '2020-08-06', price: 4866 },
+  { date: '2020-08-07', price: 4825 },
+  { date: '2020-08-10', price: 4818 },
+  { date: '2020-08-11', price: 4510 },
+  { date: '2020-08-12', price: 4602.3 },
+  { date: '2020-08-13', price: 4576 },
+  { date: '2020-08-14', price: 4579.7 },
+  { date: '2020-08-17', price: 4641.9 },
+  { date: '2020-08-18', price: 4724.5 },
+  { date: '2020-08-19', price: 4569.5 },
+  { date: '2020-08-20', price: 4624 },
+  { date: '2020-08-21', price: 4635 },
+  { date: '2020-08-24', price: 4630 },
+  { date: '2020-08-25', price: 4630 },
+  { date: '2020-08-26', price: 4738 },
+  { date: '2020-08-27', price: 4650 },
+  { date: '2020-08-28', price: 4700 },
+  { date: '2020-08-31', price: 4687.5 },
+  { date: '2020-09-01', price: 4665.5 },
+  { date: '2020-09-02', price: 4707 },
+  { date: '2020-09-03', price: 4674 },
+  { date: '2020-09-04', price: 4655 },
+  { date: '2020-09-07', price: 4702 },
+  { date: '2020-09-08', price: 4727 },
+  { date: '2020-09-09', price: 4709 },
+  { date: '2020-09-10', price: 4722 },
+  { date: '2020-09-11', price: 4675.5 },
+  { date: '2020-09-14', price: 4734 },
+  { date: '2020-09-15', price: 4704.5 },
+  { date: '2020-09-16', price: 4725 },
+  { date: '2020-09-17', price: 4702.5 },
+  { date: '2020-09-18', price: 4739 },
+  { date: '2020-09-21', price: 4667 },
+  { date: '2020-09-22', price: 4661 },
+  { date: '2020-09-23', price: 4594 },
+  { date: '2020-09-24', price: 4625 },
+  { date: '2020-09-25', price: 4666.5 },
+  { date: '2020-09-28', price: 4754 },
+  { date: '2020-09-29', price: 4804.5 },
+  { date: '2020-09-30', price: 4736.9 },
+  { date: '2020-10-01', price: 4749.5 },
+  { date: '2020-10-02', price: 4778.5 },
+  { date: '2020-10-05', price: 4827.5 },
+  { date: '2020-10-06', price: 4773.2 },
+  { date: '2020-10-07', price: 4740 },
+  { date: '2020-10-08', price: 4704 },
+  { date: '2020-10-09', price: 4756 },
+  { date: '2020-10-12', price: 4760.5 },
+  { date: '2020-10-13', price: 4693.5 },
+  { date: '2020-10-14', price: 4752.5 },
+  { date: '2020-10-15', price: 4783.5 },
+  { date: '2020-10-16', price: 4782.8 },
+  { date: '2020-10-19', price: 4755 },
+  { date: '2020-10-20', price: 4753.5 },
+  { date: '2020-10-21', price: 4757 },
+  { date: '2020-10-22', price: 4675.5 },
+  { date: '2020-10-23', price: 4652.5 },
+  { date: '2020-10-26', price: 4650 },
+  { date: '2020-10-27', price: 4723 },
+  { date: '2020-10-28', price: 4769 },
+  { date: '2020-10-29', price: 4749.5 },
+  { date: '2020-10-30', price: 4795 },
+  { date: '2020-11-02', price: 4910 },
+  { date: '2020-11-03', price: 4864.5 },
+  { date: '2020-11-05', price: 4828.5 },
+  { date: '2020-11-06', price: 4858 },
+  { date: '2020-11-09', price: 4553.5 },
+  { date: '2020-11-10', price: 4609.5 },
+  { date: '2020-11-11', price: 4612.5 },
+  { date: '2020-11-12', price: 4663 },
+  { date: '2020-11-13', price: 4695 },
+  { date: '2020-11-16', price: 4622 },
+  { date: '2020-11-17', price: 4618.5 },
+  { date: '2020-11-18', price: 4575.5 },
+  { date: '2020-11-19', price: 4560.5 },
+  { date: '2020-11-20', price: 4594 },
+  { date: '2020-11-23', price: 4500 },
+  { date: '2020-11-24', price: 4391.5 },
+  { date: '2020-11-25', price: 4388 },
+  { date: '2020-11-26', price: 4402 },
+  { date: '2020-11-27', price: 4370 },
+  { date: '2020-11-30', price: 4373 },
+  { date: '2020-12-01', price: 4406.5 },
+  { date: '2020-12-02', price: 4419 },
+  { date: '2020-12-03', price: 4396 },
+  { date: '2020-12-04', price: 4351.5 },
+  { date: '2020-12-07', price: 4394.5 },
+  { date: '2020-12-08', price: 4400 },
+  { date: '2020-12-09', price: 4350 },
+  { date: '2020-12-10', price: 4309 },
+  { date: '2020-12-11', price: 4320 },
+  { date: '2020-12-14', price: 4302.5 },
+  { date: '2020-12-15', price: 4377 },
+  { date: '2020-12-16', price: 4373 },
+  { date: '2020-12-17', price: 4412 },
+  { date: '2020-12-18', price: 4446.5 },
+  { date: '2020-12-21', price: 4511 },
+  { date: '2020-12-22', price: 4542 },
+  { date: '2020-12-23', price: 4509.5 },
+  { date: '2020-12-24', price: 4476 },
+  { date: '2020-12-25', price: 4505 },
+  { date: '2020-12-28', price: 4452 },
+  { date: '2020-12-29', price: 4471 },
+  { date: '2020-12-30', price: 4510 },
+  { date: '2021-01-04', price: 4628 },
+  { date: '2021-01-05', price: 4651 },
+  { date: '2021-01-06', price: 4589 },
+  { date: '2021-01-08', price: 4445 },
+  { date: '2021-01-11', price: 4439.5 },
+  { date: '2021-01-12', price: 4386 },
+  { date: '2021-01-13', price: 4390 },
+  { date: '2021-01-14', price: 4340 },
+  { date: '2021-01-15', price: 4323.5 },
+  { date: '2021-01-18', price: 4374 },
+  { date: '2021-01-19', price: 4350 },
+  { date: '2021-01-20', price: 4421 },
+  { date: '2021-01-21', price: 4430 },
+  { date: '2021-01-22', price: 4488 },
+  { date: '2021-01-25', price: 4494 },
+  { date: '2021-01-26', price: 4469.5 },
+  { date: '2021-01-27', price: 4496 },
+  { date: '2021-01-28', price: 4493 },
+  { date: '2021-01-29', price: 4489 },
+  { date: '2021-02-01', price: 4544.5 },
+  { date: '2021-02-02', price: 4498 },
+  { date: '2021-02-03', price: 4476 },
+  { date: '2021-02-04', price: 4361.5 },
+  { date: '2021-02-05', price: 4351 },
+  { date: '2021-02-08', price: 4379.5 },
+  { date: '2021-02-09', price: 4370 },
+  { date: '2021-02-10', price: 4373 },
+  { date: '2021-02-11', price: 4319 },
+  { date: '2021-02-12', price: 4305 },
+  { date: '2021-02-15', price: 4282 },
+  { date: '2021-02-16', price: 4246.5 },
+  { date: '2021-02-17', price: 4204 },
+  { date: '2021-02-18', price: 4217 },
+  { date: '2021-02-19', price: 4242.5 },
+  { date: '2021-02-20', price: 4267 },
+  { date: '2021-02-22', price: 4318 },
+  { date: '2021-02-24', price: 4255 },
+  { date: '2021-02-25', price: 4261 },
+  { date: '2021-02-26', price: 4148 },
+  { date: '2021-03-01', price: 4106 },
+  { date: '2021-03-02', price: 4113 },
+  { date: '2021-03-03', price: 4081.6 },
+  { date: '2021-03-04', price: 4071.5 },
+  { date: '2021-03-05', price: 4053.5 },
+  { date: '2021-03-09', price: 4078 },
+  { date: '2021-03-10', price: 4082 },
+  { date: '2021-03-11', price: 4058 },
+  { date: '2021-03-12', price: 4056 },
+  { date: '2021-03-15', price: 4053 },
+  { date: '2021-03-16', price: 4045 },
+  { date: '2021-03-17', price: 4133.5 },
+  { date: '2021-03-18', price: 4146 },
+  { date: '2021-03-19', price: 4157.5 },
+  { date: '2021-03-22', price: 4190.5 },
+  { date: '2021-03-23', price: 4238 },
+  { date: '2021-03-24', price: 4270 },
+  { date: '2021-03-25', price: 4236.5 },
+  { date: '2021-03-26', price: 4214 },
+  { date: '2021-03-29', price: 4169 },
+  { date: '2021-03-30', price: 4108 },
+  { date: '2021-03-31', price: 4158 },
+  { date: '2021-04-01', price: 4242 },
+  { date: '2021-04-02', price: 4249 },
+  { date: '2021-04-05', price: 4241 },
+  { date: '2021-04-06', price: 4328.5 },
+  { date: '2021-04-07', price: 4304 },
+  { date: '2021-04-08', price: 4330.5 },
+  { date: '2021-04-09', price: 4332 },
+  { date: '2021-04-12', price: 4302 },
+  { date: '2021-04-13', price: 4262 },
+  { date: '2021-04-14', price: 4232.5 },
+  { date: '2021-04-15', price: 4333 },
+  { date: '2021-04-16', price: 4323 },
+  { date: '2021-04-19', price: 4348 },
+  { date: '2021-04-20', price: 4398.2 },
+  { date: '2021-04-21', price: 4420 },
+  { date: '2021-04-22', price: 4328.5 },
+  { date: '2021-04-23', price: 4287.5 },
+  { date: '2021-04-26', price: 4293 },
+  { date: '2021-04-27', price: 4280 },
+  { date: '2021-04-28', price: 4260 },
+  { date: '2021-04-29', price: 4250 },
+  { date: '2021-04-30', price: 4271 },
+  { date: '2021-05-04', price: 4280 },
+  { date: '2021-05-05', price: 4300.5 },
+  { date: '2021-05-06', price: 4327 },
+  { date: '2021-05-07', price: 4338.5 },
+  { date: '2021-05-10', price: 4385 },
+  { date: '2021-05-11', price: 4375 },
+  { date: '2021-05-12', price: 4356 },
+  { date: '2021-05-13', price: 4347.9 },
+  { date: '2021-05-14', price: 4390.5 },
+  { date: '2021-05-17', price: 4436 },
+  { date: '2021-05-18', price: 4424.5 },
+  { date: '2021-05-19', price: 4433 },
+  { date: '2021-05-20', price: 4450 },
+  { date: '2021-05-21', price: 4448 },
+  { date: '2021-05-24', price: 4448 },
+  { date: '2021-05-25', price: 4483 },
+  { date: '2021-05-26', price: 4478 },
+  { date: '2021-05-27', price: 4485 },
+  { date: '2021-05-28', price: 4482.5 },
+  { date: '2021-05-31', price: 4498.5 },
+  { date: '2021-06-01', price: 4496.5 },
+  { date: '2021-06-02', price: 4483.5 },
+  { date: '2021-06-03', price: 4412 },
+  { date: '2021-06-04', price: 4427 },
+  { date: '2021-06-07', price: 4443.5 },
+  { date: '2021-06-08', price: 4400 },
+  { date: '2021-06-09', price: 4393.4 },
+  { date: '2021-06-10', price: 4379 },
+  { date: '2021-06-11', price: 4360.5 },
+  { date: '2021-06-14', price: 4327.5 },
+  { date: '2021-06-15', price: 4310 },
+  { date: '2021-06-16', price: 4266 },
+  { date: '2021-06-17', price: 4125 },
+  { date: '2021-06-18', price: 4128 },
+  { date: '2021-06-21', price: 4191 },
+  { date: '2021-06-22', price: 4164 },
+  { date: '2021-06-23', price: 4156 },
+  { date: '2021-06-24', price: 4126 },
+  { date: '2021-06-25', price: 4132 },
+  { date: '2021-06-28', price: 4127 },
+  { date: '2021-06-29', price: 4120 },
+  { date: '2021-06-30', price: 4159.5 },
+  { date: '2021-07-01', price: 4183 },
+  { date: '2021-07-02', price: 4200 },
+  { date: '2021-07-05', price: 4238.6 },
+  { date: '2021-07-06', price: 4293 },
+  { date: '2021-07-07', price: 4329.5 },
+  { date: '2021-07-08', price: 4325 },
+  { date: '2021-07-09', price: 4321 },
+  { date: '2021-07-12', price: 4322 },
+  { date: '2021-07-13', price: 4321 },
+  { date: '2021-07-14', price: 4350 },
+  { date: '2021-07-15', price: 4374 },
+  { date: '2021-07-16', price: 4312 },
+  { date: '2021-07-19', price: 4344.5 },
+  { date: '2021-07-20', price: 4326.5 },
+  { date: '2021-07-21', price: 4288 },
+  { date: '2021-07-22', price: 4284 },
+  { date: '2021-07-23', price: 4275 },
+  { date: '2021-07-26', price: 4263 },
+  { date: '2021-07-27', price: 4271.5 },
+  { date: '2021-07-28', price: 4260 },
+  { date: '2021-07-29', price: 4296 },
+  { date: '2021-07-30', price: 4265 },
+  { date: '2021-08-02', price: 4265 },
+  { date: '2021-08-03', price: 4247.5 },
+  { date: '2021-08-04', price: 4258 },
+  { date: '2021-08-05', price: 4242 },
+  { date: '2021-08-06', price: 4160 },
+  { date: '2021-08-09', price: 4096 },
+  { date: '2021-08-10', price: 4110 },
+  { date: '2021-08-11', price: 4144 },
+  { date: '2021-08-12', price: 4150 },
+  { date: '2021-08-13', price: 4185 },
+  { date: '2021-08-16', price: 4208 },
+  { date: '2021-08-17', price: 4225 },
+  { date: '2021-08-18', price: 4240.5 },
+  { date: '2021-08-19', price: 4252 },
+  { date: '2021-08-20', price: 4255 },
+  { date: '2021-08-23', price: 4300 },
+  { date: '2021-08-24', price: 4283.5 },
+  { date: '2021-08-25', price: 4255.5 },
+  { date: '2021-08-26', price: 4276 },
+  { date: '2021-08-27', price: 4301 },
+  { date: '2021-08-30', price: 4275 },
+  { date: '2021-08-31', price: 4275 },
+  { date: '2021-09-01', price: 4258.5 },
+  { date: '2021-09-02', price: 4236 },
+  { date: '2021-09-03', price: 4273 },
+  { date: '2021-09-06', price: 4276.5 },
+  { date: '2021-09-07', price: 4228 },
+  { date: '2021-09-08', price: 4210 },
+  { date: '2021-09-09', price: 4211.5 },
+  { date: '2021-09-10', price: 4220 },
+  { date: '2021-09-13', price: 4190 },
+  { date: '2021-09-14', price: 4231.5 },
+  { date: '2021-09-15', price: 4165 },
+  { date: '2021-09-16', price: 4086.5 },
+  { date: '2021-09-17', price: 4101 },
+  { date: '2021-09-20', price: 4163.5 },
+  { date: '2021-09-21', price: 4166 },
+  { date: '2021-09-22', price: 4148 },
+  { date: '2021-09-23', price: 4077 },
+  { date: '2021-09-24', price: 4086 },
+  { date: '2021-09-27', price: 4085 },
+  { date: '2021-09-28', price: 4054 },
+  { date: '2021-09-29', price: 4044 },
+  { date: '2021-09-30', price: 4109.5 },
+  { date: '2021-10-01', price: 4118 },
+  { date: '2021-10-04', price: 4111 },
+  { date: '2021-10-05', price: 4094.5 },
+  { date: '2021-10-06', price: 4105.5 },
+  { date: '2021-10-07', price: 4047 },
+  { date: '2021-10-08', price: 4059 },
+  { date: '2021-10-11', price: 4053 },
+  { date: '2021-10-12', price: 4067 },
+  { date: '2021-10-13', price: 4146.5 },
+  { date: '2021-10-14', price: 4121.6 },
+  { date: '2021-10-15', price: 4036 },
+  { date: '2021-10-18', price: 4048 },
+  { date: '2021-10-19', price: 4030 },
+  { date: '2021-10-20', price: 4060 },
+  { date: '2021-10-21', price: 4070 },
+  { date: '2021-10-22', price: 4045 },
+  { date: '2021-10-25', price: 4052 },
+  { date: '2021-10-26', price: 4007 },
+  { date: '2021-10-27', price: 4083 },
+  { date: '2021-10-28', price: 4069 },
+  { date: '2021-10-29', price: 4064 },
+  { date: '2021-11-01', price: 4122 },
+  { date: '2021-11-02', price: 4115 },
+  { date: '2021-11-03', price: 4095 },
+  { date: '2021-11-05', price: 4165 },
+  { date: '2021-11-08', price: 4174 },
+  { date: '2021-11-09', price: 4170 },
+  { date: '2021-11-10', price: 4217 },
+  { date: '2021-11-11', price: 4283.5 },
+  { date: '2021-11-12', price: 4367.3 },
+  { date: '2021-11-15', price: 4352 },
+  { date: '2021-11-16', price: 4350 },
+  { date: '2021-11-17', price: 4343 },
+  { date: '2021-11-18', price: 4365 },
+  { date: '2021-11-19', price: 4373 },
+  { date: '2021-11-22', price: 4339 },
+  { date: '2021-11-23', price: 4268.5 },
+  { date: '2021-11-24', price: 4300.5 },
+  { date: '2021-11-25', price: 4297 },
+  { date: '2021-11-26', price: 4339 },
+  { date: '2021-11-29', price: 4278 },
+  { date: '2021-11-30', price: 4241.1 },
+  { date: '2021-12-01', price: 4233 },
+  { date: '2021-12-02', price: 4175 },
+  { date: '2021-12-03', price: 4233.5 },
+  { date: '2021-12-06', price: 4244.5 },
+  { date: '2021-12-07', price: 4254 },
+  { date: '2021-12-08', price: 4222.5 },
+  { date: '2021-12-09', price: 4207 },
+  { date: '2021-12-10', price: 4201.5 },
+  { date: '2021-12-13', price: 4226 },
+  { date: '2021-12-14', price: 4200 },
+  { date: '2021-12-15', price: 4196 },
+  { date: '2021-12-16', price: 4258 },
+  { date: '2021-12-17', price: 4285 },
+  { date: '2021-12-20', price: 4274 },
+  { date: '2021-12-21', price: 4255.5 },
+  { date: '2021-12-22', price: 4275 },
+  { date: '2021-12-23', price: 4270 },
+  { date: '2021-12-24', price: 4315.4 },
+  { date: '2021-12-27', price: 4274.5 },
+  { date: '2021-12-28', price: 4283.8 },
+  { date: '2021-12-29', price: 4297 },
+  { date: '2021-12-30', price: 4357 },
+  { date: '2022-01-03', price: 4317 },
+  { date: '2022-01-04', price: 4394 },
+  { date: '2022-01-05', price: 4481.5 },
+  { date: '2022-01-06', price: 4388 },
+  { date: '2022-01-10', price: 4351 },
+  { date: '2022-01-11', price: 4359 },
+  { date: '2022-01-12', price: 4389.5 },
+  { date: '2022-01-13', price: 4464.5 },
+  { date: '2022-01-14', price: 4462 },
+  { date: '2022-01-17', price: 4441.5 },
+  { date: '2022-01-18', price: 4487.5 },
+  { date: '2022-01-19', price: 4512 },
+  { date: '2022-01-20', price: 4536.5 },
+  { date: '2022-01-21', price: 4562 },
+  { date: '2022-01-24', price: 4663.8 },
+  { date: '2022-01-25', price: 4665 },
+  { date: '2022-01-26', price: 4662 },
+  { date: '2022-01-27', price: 4500 },
+  { date: '2022-01-28', price: 4470.5 },
+  { date: '2022-01-31', price: 4473.5 },
+  { date: '2022-02-01', price: 4460.5 },
+  { date: '2022-02-02', price: 4427 },
+  { date: '2022-02-03', price: 4438 },
+  { date: '2022-02-04', price: 4404 },
+  { date: '2022-02-07', price: 4418.5 },
+  { date: '2022-02-08', price: 4405.5 },
+  { date: '2022-02-09', price: 4392.5 },
+  { date: '2022-02-10', price: 4403 },
+  { date: '2022-02-11', price: 4591 },
+  { date: '2022-02-14', price: 4632.8 },
+  { date: '2022-02-15', price: 4498 },
+  { date: '2022-02-16', price: 4528 },
+  { date: '2022-02-17', price: 4655 },
+  { date: '2022-02-18', price: 4708.5 },
+  { date: '2022-02-21', price: 4876.5 },
+  { date: '2022-02-22', price: 4917 },
+  { date: '2022-02-23', price: 4964 },
+  { date: '2022-02-24', price: 5330 },
+  { date: '2022-02-25', price: 5075.5 },
+  { date: '2022-03-24', price: 5960 },
+  { date: '2022-03-25', price: 5945 },
+  { date: '2022-03-28', price: 5600 },
+  { date: '2022-03-29', price: 5250 },
+  { date: '2022-03-30', price: 5110 },
+  { date: '2022-03-31', price: 5030 },
+  { date: '2022-04-01', price: 5000 },
+  { date: '2022-04-04', price: 5010 },
+  { date: '2022-04-05', price: 5200 },
+  { date: '2022-04-06', price: 5025 },
+  { date: '2022-04-07', price: 4819 },
+  { date: '2022-04-08', price: 4770 },
+  { date: '2022-04-11', price: 4980 },
+  { date: '2022-04-12', price: 4965 },
+  { date: '2022-04-13', price: 4979 },
+  { date: '2022-04-14', price: 5040 },
+  { date: '2022-04-15', price: 5050 },
+  { date: '2022-04-18', price: 5068 },
+  { date: '2022-04-19', price: 5050 },
+  { date: '2022-04-20', price: 4881 },
+  { date: '2022-04-21', price: 4765 },
+  { date: '2022-04-22', price: 4661.7 },
+  { date: '2022-04-25', price: 4625 },
+  { date: '2022-04-26', price: 4445 },
+  { date: '2022-04-27', price: 4368 },
+  { date: '2022-04-28', price: 4205 },
+  { date: '2022-04-29', price: 4250 },
+  { date: '2022-05-04', price: 3885 },
+  { date: '2022-05-05', price: 4050 },
+  { date: '2022-05-06', price: 4170 },
+  { date: '2022-05-11', price: 4050 },
+  { date: '2022-05-12', price: 3842 },
+  { date: '2022-05-13', price: 3760 },
+  { date: '2022-05-16', price: 3693 },
+  { date: '2022-05-17', price: 3644 },
+  { date: '2022-05-18', price: 3442 },
+  { date: '2022-05-19', price: 3485 },
+  { date: '2022-05-20', price: 3493.5 },
+  { date: '2022-05-23', price: 3479.9 },
+  { date: '2022-05-24', price: 3329.2 },
+  { date: '2022-05-25', price: 3499 },
+  { date: '2022-05-26', price: 3705 },
+  { date: '2022-05-27', price: 3693 },
+  { date: '2022-05-30', price: 3599.9 },
+  { date: '2022-05-31', price: 3529.8 },
+  { date: '2022-06-01', price: 3470 },
+  { date: '2022-06-02', price: 3465 },
+  { date: '2022-06-03', price: 3485 },
+  { date: '2022-06-06', price: 3488 },
+  { date: '2022-06-07', price: 3449.6 },
+  { date: '2022-06-08', price: 3385 },
+  { date: '2022-06-09', price: 3255 },
+  { date: '2022-06-10', price: 3347.2 },
+  { date: '2022-06-14', price: 3300 },
+  { date: '2022-06-15', price: 3295.7 },
+  { date: '2022-06-16', price: 3242 },
+  { date: '2022-06-17', price: 3233 },
+  { date: '2022-06-20', price: 3240 },
+  { date: '2022-06-21', price: 3198 },
+  { date: '2022-06-22', price: 3145 },
+  { date: '2022-06-23', price: 3035 },
+  { date: '2022-06-24', price: 3030 },
+  { date: '2022-06-27', price: 3000 },
+  { date: '2022-06-28', price: 2987 },
+  { date: '2022-06-29', price: 3050 },
+  { date: '2022-06-30', price: 2999.3 },
+  { date: '2022-07-01', price: 3166.5 },
+  { date: '2022-07-04', price: 3160 },
+  { date: '2022-07-05', price: 3380 },
+  { date: '2022-07-06', price: 3478.6 },
+  { date: '2022-07-07', price: 3404.1 },
+  { date: '2022-07-08', price: 3259 },
+  { date: '2022-07-11', price: 3197 },
+  { date: '2022-07-12', price: 3150 },
+  { date: '2022-07-13', price: 3115 },
+  { date: '2022-07-14', price: 3088 },
+  { date: '2022-07-15', price: 3050 },
+  { date: '2022-07-18', price: 2980 },
+  { date: '2022-07-19', price: 2974.5 },
+  { date: '2022-07-20', price: 2975.4 },
+  { date: '2022-07-21', price: 3010 },
+  { date: '2022-07-22', price: 3085 },
+  { date: '2022-07-25', price: 3070 },
+  { date: '2022-07-26', price: 3232.2 },
+  { date: '2022-07-27', price: 3257.1 },
+  { date: '2022-07-28', price: 3384.3 },
+  { date: '2022-07-29', price: 3428 },
+  { date: '2022-08-01', price: 3440.9 },
+  { date: '2022-08-02', price: 3490 },
+  { date: '2022-08-03', price: 3426.1 },
+  { date: '2022-08-04', price: 3472.6 },
+  { date: '2022-08-05', price: 3478 },
+  { date: '2022-08-08', price: 3440 },
+  { date: '2022-08-09', price: 3424.9 },
+  { date: '2022-08-10', price: 3445 },
+  { date: '2022-08-11', price: 3480 },
+  { date: '2022-08-12', price: 3433 },
+  { date: '2022-08-15', price: 3458 },
+  { date: '2022-08-16', price: 3449 },
+  { date: '2022-08-17', price: 3419.7 },
+  { date: '2022-08-18', price: 3338.7 },
+  { date: '2022-08-19', price: 3305 },
+  { date: '2022-08-22', price: 3260 },
+  { date: '2022-08-23', price: 3280 },
+  { date: '2022-08-24', price: 3310.9 },
+  { date: '2022-08-25', price: 3367 },
+  { date: '2022-08-26', price: 3349 },
+  { date: '2022-08-29', price: 3330 },
+  { date: '2022-08-30', price: 3314 },
+  { date: '2022-08-31', price: 3310 },
+  { date: '2022-09-01', price: 3260.8 },
+  { date: '2022-09-02', price: 3289 },
+  { date: '2022-09-05', price: 3319.1 },
+  { date: '2022-09-06', price: 3325 },
+  { date: '2022-09-07', price: 3285 },
+  { date: '2022-09-08', price: 3330 },
+  { date: '2022-09-09', price: 3324 },
+  { date: '2022-09-12', price: 3330 },
+  { date: '2022-09-13', price: 3290 },
+  { date: '2022-09-14', price: 3281 },
+  { date: '2022-09-15', price: 3247 },
+  { date: '2022-09-16', price: 3223.1 },
+  { date: '2022-09-19', price: 3220.5 },
+  { date: '2022-09-20', price: 3220 },
+  { date: '2022-09-21', price: 3258 },
+  { date: '2022-09-22', price: 3171.1 },
+  { date: '2022-09-23', price: 3105.3 },
+  { date: '2022-09-26', price: 3100.7 },
+  { date: '2022-09-27', price: 3107.4 },
+  { date: '2022-09-28', price: 3150 },
+  { date: '2022-09-29', price: 3118 },
+  { date: '2022-09-30', price: 3236 },
+  { date: '2022-10-03', price: 3225.2 },
+  { date: '2022-10-04', price: 3290.4 },
+  { date: '2022-10-05', price: 3280 },
+  { date: '2022-10-06', price: 3335 },
+  { date: '2022-10-07', price: 3307 },
+  { date: '2022-10-10', price: 3319 },
+  { date: '2022-10-11', price: 3380 },
+  { date: '2022-10-12', price: 3405 },
+  { date: '2022-10-13', price: 3347 },
+  { date: '2022-10-14', price: 3321 },
+  { date: '2022-10-17', price: 3290 },
+  { date: '2022-10-18', price: 3291 },
+  { date: '2022-10-19', price: 3272 },
+  { date: '2022-10-20', price: 3259 },
+  { date: '2022-10-21', price: 3232.9 },
+  { date: '2022-10-24', price: 3230 },
+  { date: '2022-10-25', price: 3251.1 },
+  { date: '2022-10-26', price: 3287 },
+  { date: '2022-10-27', price: 3295 },
+  { date: '2022-10-28', price: 3288.1 },
+  { date: '2022-10-31', price: 3271 },
+  { date: '2022-11-01', price: 3299 },
+  { date: '2022-11-02', price: 3274.9 },
+  { date: '2022-11-03', price: 3274 },
+  { date: '2022-11-07', price: 3314 },
+  { date: '2022-11-08', price: 3350.1 },
+  { date: '2022-11-09', price: 3398.5 },
+  { date: '2022-11-10', price: 3408 },
+  { date: '2022-11-11', price: 3404.9 },
+  { date: '2022-11-14', price: 3415 },
+  { date: '2022-11-15', price: 3428.4 },
+  { date: '2022-11-16', price: 3419.6 },
+  { date: '2022-11-17', price: 3430 },
+  { date: '2022-11-18', price: 3413 },
+  { date: '2022-11-21', price: 3399 },
+  { date: '2022-11-22', price: 3395 },
+  { date: '2022-11-23', price: 3407 },
+  { date: '2022-11-24', price: 3421.5 },
+  { date: '2022-11-25', price: 3409.5 },
+  { date: '2022-11-28', price: 3433.1 },
+  { date: '2022-11-29', price: 3430 },
+  { date: '2022-11-30', price: 3425 },
+  { date: '2022-12-01', price: 3504.9 },
+  { date: '2022-12-02', price: 3523 },
+  { date: '2022-12-05', price: 3560 },
+  { date: '2022-12-06', price: 3555 },
+  { date: '2022-12-07', price: 3576 },
+  { date: '2022-12-08', price: 3580 },
+  { date: '2022-12-09', price: 3590.9 },
+  { date: '2022-12-12', price: 3593 },
+  { date: '2022-12-13', price: 3612 },
+  { date: '2022-12-14', price: 3677 },
+  { date: '2022-12-15', price: 3646 },
+  { date: '2022-12-16', price: 3708.3 },
+  { date: '2022-12-19', price: 3798.7 },
+  { date: '2022-12-20', price: 3929 },
+  { date: '2022-12-21', price: 4035.1 },
+  { date: '2022-12-22', price: 3890 },
+  { date: '2022-12-23', price: 3922 },
+  { date: '2022-12-26', price: 3920.1 },
+  { date: '2022-12-27', price: 4019.9 },
+  { date: '2022-12-28', price: 4052 },
+  { date: '2022-12-29', price: 4070 },
+  { date: '2022-12-30', price: 4043 },
+  { date: '2023-01-03', price: 4150 },
+  { date: '2023-01-04', price: 4198 },
+  { date: '2023-01-05', price: 4182 },
+  { date: '2023-01-06', price: 4192.1 },
+  { date: '2023-01-09', price: 4170 },
+  { date: '2023-01-10', price: 4172 },
+  { date: '2023-01-11', price: 4110 },
+  { date: '2023-01-12', price: 4068.5 },
+  { date: '2023-01-13', price: 4120 },
+  { date: '2023-01-16', price: 4161 },
+  { date: '2023-01-17', price: 4170 },
+  { date: '2023-01-18', price: 4177 },
+  { date: '2023-01-19', price: 4195.3 },
+  { date: '2023-01-20', price: 4198 },
+  { date: '2023-01-23', price: 4186 },
+  { date: '2023-01-24', price: 4250 },
+  { date: '2023-01-25', price: 4253.2 },
+  { date: '2023-01-26', price: 4254 },
+  { date: '2023-01-27', price: 4253.1 },
+  { date: '2023-01-30', price: 4283 },
+  { date: '2023-01-31', price: 4273.5 },
+  { date: '2023-02-01', price: 4339.9 },
+  { date: '2023-02-02', price: 4335 },
+  { date: '2023-02-03', price: 4270 },
+  { date: '2023-02-06', price: 4253 },
+  { date: '2023-02-07', price: 4265.2 },
+  { date: '2023-02-08', price: 4323.1 },
+  { date: '2023-02-09', price: 4368 },
+  { date: '2023-02-10', price: 4336.4 },
+  { date: '2023-02-13', price: 4380 },
+  { date: '2023-02-14', price: 4350 },
+  { date: '2023-02-15', price: 4359.5 },
+  { date: '2023-02-16', price: 4383.5 },
+  { date: '2023-02-17', price: 4330 },
+  { date: '2023-02-20', price: 4387 },
+  { date: '2023-02-21', price: 4384.1 },
+  { date: '2023-02-22', price: 4384 },
+  { date: '2023-02-24', price: 4393.5 },
+  { date: '2023-02-27', price: 4340.1 },
+  { date: '2023-02-28', price: 4374 },
+  { date: '2023-03-01', price: 4406.1 },
+  { date: '2023-03-02', price: 4425 },
+  { date: '2023-03-03', price: 4475 },
+  { date: '2023-03-06', price: 4492.4 },
+  { date: '2023-03-07', price: 4457.1 },
+  { date: '2023-03-09', price: 4462.4 },
+  { date: '2023-03-10', price: 4527 },
+  { date: '2023-03-13', price: 4600 },
+  { date: '2023-03-14', price: 4617 },
+  { date: '2023-03-15', price: 4739 },
+  { date: '2023-03-16', price: 4750 },
+  { date: '2023-03-17', price: 4855 },
+  { date: '2023-03-20', price: 4949.5 },
+  { date: '2023-03-21', price: 4880 },
+  { date: '2023-03-22', price: 4845 },
+  { date: '2023-03-23', price: 4848.9 },
+  { date: '2023-03-24', price: 4910 },
+  { date: '2023-03-27', price: 4851.3 },
+  { date: '2023-03-28', price: 4879 },
+  { date: '2023-03-29', price: 4889 },
+  { date: '2023-03-30', price: 4900 },
+  { date: '2023-03-31', price: 4940 },
+  { date: '2023-04-03', price: 5022 },
+  { date: '2023-04-04', price: 5116 },
+  { date: '2023-04-05', price: 5100.1 },
+  { date: '2023-04-06', price: 5184.9 },
+  { date: '2023-04-07', price: 5154.1 },
+  { date: '2023-04-10', price: 5187 },
+  { date: '2023-04-11', price: 5281 },
+  { date: '2023-04-12', price: 5279.2 },
+  { date: '2023-04-13', price: 5328 },
+  { date: '2023-04-14', price: 5275 },
+  { date: '2023-04-17', price: 5201.1 },
+  { date: '2023-04-18', price: 5259 },
+  { date: '2023-04-19', price: 5215 },
+  { date: '2023-04-20', price: 5230 },
+  { date: '2023-04-21', price: 5190 },
+  { date: '2023-04-24', price: 5175 },
+  { date: '2023-04-25', price: 5202 },
+  { date: '2023-04-26', price: 5245 },
+  { date: '2023-04-27', price: 5195.1 },
+  { date: '2023-04-28', price: 5157 },
+  { date: '2023-05-02', price: 5198.7 },
+  { date: '2023-05-03', price: 5185 },
+  { date: '2023-05-04', price: 5170 },
+  { date: '2023-05-05', price: 5059 },
+  { date: '2023-05-08', price: 5125 },
+  { date: '2023-05-10', price: 5004.9 },
+  { date: '2023-05-11', price: 5061.1 },
+  { date: '2023-05-12', price: 5058 },
+  { date: '2023-05-15', price: 5144 },
+  { date: '2023-05-16', price: 5152.1 },
+  { date: '2023-05-17', price: 5095 },
+  { date: '2023-05-18', price: 5082.8 },
+  { date: '2023-05-19', price: 5085 },
+  { date: '2023-05-22', price: 5069 },
+  { date: '2023-05-23', price: 5057.7 },
+  { date: '2023-05-24', price: 5089 },
+  { date: '2023-05-25', price: 5043 },
+  { date: '2023-05-26', price: 5000 },
+  { date: '2023-05-29', price: 5059 },
+  { date: '2023-05-30', price: 5095 },
+  { date: '2023-05-31', price: 5110 },
+  { date: '2023-06-01', price: 5112 },
+  { date: '2023-06-02', price: 5135 },
+  { date: '2023-06-05', price: 5083.5 },
+  { date: '2023-06-06', price: 5106 },
+  { date: '2023-06-07', price: 5124.9 },
+  { date: '2023-06-08', price: 5198 },
+  { date: '2023-06-09', price: 5182 },
+  { date: '2023-06-13', price: 5257 },
+  { date: '2023-06-14', price: 5274 },
+  { date: '2023-06-15', price: 5203 },
+  { date: '2023-06-16', price: 5240 },
+  { date: '2023-06-19', price: 5241 },
+  { date: '2023-06-20', price: 5240 },
+  { date: '2023-06-21', price: 5193 },
+  { date: '2023-06-22', price: 5167.9 },
+  { date: '2023-06-23', price: 5182 },
+  { date: '2023-06-26', price: 5250 },
+  { date: '2023-06-27', price: 5225 },
+  { date: '2023-06-28', price: 5260 },
+  { date: '2023-06-29', price: 5315 },
+  { date: '2023-06-30', price: 5430 },
+  { date: '2023-07-03', price: 5398 },
+  { date: '2023-07-04', price: 5426.9 },
+  { date: '2023-07-05', price: 5498.9 },
+  { date: '2023-07-06', price: 5525 },
+  { date: '2023-07-07', price: 5530 },
+  { date: '2023-07-10', price: 5476 },
+  { date: '2023-07-11', price: 5494.9 },
+  { date: '2023-07-12', price: 5542 },
+  { date: '2023-07-13', price: 5510 },
+  { date: '2023-07-14', price: 5547 },
+  { date: '2023-07-17', price: 5580 },
+  { date: '2023-07-18', price: 5629 },
+  { date: '2023-07-19', price: 5660 },
+  { date: '2023-07-20', price: 5640 },
+  { date: '2023-07-21', price: 5670 },
+  { date: '2023-07-24', price: 5610 },
+  { date: '2023-07-25', price: 5612 },
+  { date: '2023-07-26', price: 5625 },
+  { date: '2023-07-27', price: 5620 },
+  { date: '2023-07-28', price: 5674.9 },
+  { date: '2023-07-31', price: 5705 },
+  { date: '2023-08-01', price: 5709.9 },
+  { date: '2023-08-02', price: 5769 },
+  { date: '2023-08-03', price: 5782 },
+  { date: '2023-08-04', price: 5880 },
+  { date: '2023-08-07', price: 5867 },
+  { date: '2023-08-08', price: 5960 },
+  { date: '2023-08-09', price: 5920 },
+  { date: '2023-08-10', price: 5991.8 },
+  { date: '2023-08-11', price: 6097 },
+  { date: '2023-08-14', price: 5913.9 },
+  { date: '2023-08-15', price: 5929 },
+  { date: '2023-08-16', price: 5715 },
+  { date: '2023-08-17', price: 5675.3 },
+  { date: '2023-08-18', price: 5674.9 },
+  { date: '2023-08-21', price: 5659.9 },
+  { date: '2023-08-22', price: 5723.9 },
+  { date: '2023-08-23', price: 5790 },
+  { date: '2023-08-24', price: 5861 },
+  { date: '2023-08-25', price: 5899 },
+  { date: '2023-08-28', price: 5947 },
+  { date: '2023-08-29', price: 5979 },
+  { date: '2023-08-30', price: 6025 },
+  { date: '2023-08-31', price: 5981 },
+  { date: '2023-09-01', price: 6005.1 },
+  { date: '2023-09-04', price: 6037 },
+  { date: '2023-09-05', price: 6090 },
+  { date: '2023-09-06', price: 6077 },
+  { date: '2023-09-07', price: 6076 },
+  { date: '2023-09-08', price: 6024.5 },
+  { date: '2023-09-11', price: 5870 },
+  { date: '2023-09-12', price: 5796 },
+  { date: '2023-09-13', price: 5888 },
+  { date: '2023-09-14', price: 5900 },
+  { date: '2023-09-15', price: 5969 },
+  { date: '2023-09-18', price: 5968 },
+  { date: '2023-09-19', price: 5975 },
+  { date: '2023-09-20', price: 5979 },
+  { date: '2023-09-21', price: 5874 },
+  { date: '2023-09-22', price: 5870.4 },
+  { date: '2023-09-25', price: 5868.5 },
+  { date: '2023-09-26', price: 5820 },
+  { date: '2023-09-27', price: 5787 },
+  { date: '2023-09-28', price: 5807 },
+  { date: '2023-09-29', price: 5828.3 },
+  { date: '2023-10-02', price: 5830 },
+  { date: '2023-10-03', price: 5827 },
+  { date: '2023-10-04', price: 5820 },
+  { date: '2023-10-05', price: 5795 },
+  { date: '2023-10-06', price: 5839.3 },
+  { date: '2023-10-09', price: 5855.9 },
+  { date: '2023-10-10', price: 5953.7 },
+  { date: '2023-10-11', price: 5928 },
+  { date: '2023-10-12', price: 5775 },
+  { date: '2023-10-13', price: 5850 },
+  { date: '2023-10-16', price: 5900 },
+  { date: '2023-10-17', price: 5928 },
+  { date: '2023-10-18', price: 5959.9 },
+  { date: '2023-10-19', price: 5921.1 },
+  { date: '2023-10-20', price: 5948 },
+  { date: '2023-10-23', price: 5879.8 },
+  { date: '2023-10-24', price: 5818.9 },
+  { date: '2023-10-25', price: 5795 },
+  { date: '2023-10-26', price: 5849.8 },
+  { date: '2023-10-27', price: 5845 },
+  { date: '2023-10-30', price: 5815 },
+  { date: '2023-10-31', price: 5819 },
+  { date: '2023-11-01', price: 5727.9 },
+  { date: '2023-11-02', price: 5775.2 },
+  { date: '2023-11-03', price: 5776 },
+  { date: '2023-11-06', price: 5745.5 },
+  { date: '2023-11-07', price: 5715.5 },
+  { date: '2023-11-08', price: 5681 },
+  { date: '2023-11-09', price: 5673.9 },
+  { date: '2023-11-10', price: 5676.9 },
+  { date: '2023-11-13', price: 5630 },
+  { date: '2023-11-14', price: 5636 },
+  { date: '2023-11-15', price: 5620 },
+  { date: '2023-11-16', price: 5535 },
+  { date: '2023-11-17', price: 5580 },
+  { date: '2023-11-20', price: 5501.8 },
+  { date: '2023-11-21', price: 5556.2 },
+  { date: '2023-11-22', price: 5539.5 },
+  { date: '2023-11-23', price: 5545.2 },
+  { date: '2023-11-24', price: 5555.8 },
+  { date: '2023-11-27', price: 5590 },
+  { date: '2023-11-28', price: 5661 },
+  { date: '2023-11-29', price: 5682 },
+  { date: '2023-11-30', price: 5712 },
+  { date: '2023-12-01', price: 5784 },
+  { date: '2023-12-04', price: 5830.1 },
+  { date: '2023-12-05', price: 5855.2 },
+  { date: '2023-12-06', price: 5887 },
+  { date: '2023-12-07', price: 5842 },
+  { date: '2023-12-08', price: 5704 },
+  { date: '2023-12-11', price: 5623.6 },
+  { date: '2023-12-12', price: 5570 },
+  { date: '2023-12-13', price: 5580 },
+  { date: '2023-12-14', price: 5735 },
+  { date: '2023-12-15', price: 5713.3 },
+  { date: '2023-12-18', price: 5697 },
+  { date: '2023-12-19', price: 5718.4 },
+  { date: '2023-12-20', price: 5715 },
+  { date: '2023-12-21', price: 5811.5 },
+  { date: '2023-12-22', price: 5820.1 },
+  { date: '2023-12-25', price: 5862.6 },
+  { date: '2023-12-26', price: 5885.9 },
+  { date: '2023-12-27', price: 5915.2 },
+  { date: '2023-12-28', price: 5873.3 },
+  { date: '2023-12-29', price: 5912.7 },
+  { date: '2024-01-03', price: 5910.9 },
+  { date: '2024-01-04', price: 5885.1 },
+  { date: '2024-01-05', price: 5868.9 },
+  { date: '2024-01-08', price: 5838.8 },
+  { date: '2024-01-09', price: 5809.6 },
+  { date: '2024-01-10', price: 5802 },
+  { date: '2024-01-11', price: 5765 },
+  { date: '2024-01-12', price: 5833.8 },
+  { date: '2024-01-15', price: 5781.6 },
+  { date: '2024-01-16', price: 5760 },
+  { date: '2024-01-17', price: 5748.9 },
+  { date: '2024-01-18', price: 5759.8 },
+  { date: '2024-01-19', price: 5733.6 },
+  { date: '2024-01-22', price: 5695 },
+  { date: '2024-01-23', price: 5730 },
+  { date: '2024-01-24', price: 5750.1 },
+  { date: '2024-01-25', price: 5775 },
+  { date: '2024-01-26', price: 5799.9 },
+  { date: '2024-01-29', price: 5765 },
+  { date: '2024-01-30', price: 5800.1 },
+  { date: '2024-01-31', price: 5852 },
+  { date: '2024-02-01', price: 5873.9 },
+  { date: '2024-02-02', price: 5892 },
+  { date: '2024-02-05', price: 5838.9 },
+  { date: '2024-02-06', price: 5890.8 },
+  { date: '2024-02-07', price: 5870 },
+  { date: '2024-02-08', price: 5821.3 },
+  { date: '2024-02-09', price: 5817.6 },
+  { date: '2024-02-12', price: 5816.9 },
+  { date: '2024-02-13', price: 5792.1 },
+  { date: '2024-02-14', price: 5801 },
+  { date: '2024-02-15', price: 5870 },
+  { date: '2024-02-16', price: 5878 },
+  { date: '2024-02-19', price: 5901 },
+  { date: '2024-02-20', price: 5919 },
+  { date: '2024-02-21', price: 5931 },
+  { date: '2024-02-22', price: 5940 },
+  { date: '2024-02-26', price: 5990 },
+  { date: '2024-02-27', price: 6006.1 },
+  { date: '2024-02-28', price: 5949.9 },
+  { date: '2024-02-29', price: 5955 },
+  { date: '2024-03-01', price: 6034 },
+  { date: '2024-03-04', price: 6079.9 },
+  { date: '2024-03-05', price: 6177 },
+  { date: '2024-03-06', price: 6176 },
+  { date: '2024-03-07', price: 6220.1 },
+  { date: '2024-03-11', price: 6295.4 },
+  { date: '2024-03-12', price: 6307 },
+  { date: '2024-03-13', price: 6351.1 },
+  { date: '2024-03-14', price: 6333 },
+  { date: '2024-03-15', price: 6455.1 },
+  { date: '2024-03-18', price: 6366.2 },
+  { date: '2024-03-19', price: 6401.1 },
+  { date: '2024-03-20', price: 6434.8 },
+  { date: '2024-03-21', price: 6465.1 },
+  { date: '2024-03-22', price: 6466.1 },
+  { date: '2024-03-25', price: 6536.9 },
+  { date: '2024-03-26', price: 6517.6 },
+  { date: '2024-03-27', price: 6559.9 },
+  { date: '2024-03-28', price: 6654.8 },
+  { date: '2024-03-29', price: 6686.9 },
+  { date: '2024-04-01', price: 6759.6 },
+  { date: '2024-04-02', price: 6845.7 },
+  { date: '2024-04-03', price: 6869 },
+  { date: '2024-04-04', price: 6853.4 },
+  { date: '2024-04-05', price: 6919.9 },
+  { date: '2024-04-08', price: 7018.9 },
+  { date: '2024-04-09', price: 7094.9 },
+  { date: '2024-04-10', price: 7118.7 },
+  { date: '2024-04-11', price: 7085 },
+  { date: '2024-04-12', price: 7265.3 },
+  { date: '2024-04-15', price: 7099.4 },
+  { date: '2024-04-16', price: 7262.1 },
+  { date: '2024-04-17', price: 7220 },
+  { date: '2024-04-18', price: 7149.1 },
+  { date: '2024-04-19', price: 7098.2 },
+  { date: '2024-04-22', price: 6932.6 },
+  { date: '2024-04-23', price: 6839.9 },
+  { date: '2024-04-24', price: 6849.9 },
+  { date: '2024-04-25', price: 6858 },
+  { date: '2024-04-26', price: 6899.7 },
+  { date: '2024-04-27', price: 6896.5 },
+  { date: '2024-04-29', price: 6938.9 },
+  { date: '2024-04-30', price: 6818 },
+  { date: '2024-05-02', price: 6740 },
+  { date: '2024-05-03', price: 6718 },
+  { date: '2024-05-06', price: 6758.2 },
+  { date: '2024-05-07', price: 6691.5 },
+  { date: '2024-05-08', price: 6759 },
+  { date: '2024-05-10', price: 6922 },
+  { date: '2024-05-13', price: 6812.8 },
+  { date: '2024-05-14', price: 6821 },
+  { date: '2024-05-15', price: 6855 },
+  { date: '2024-05-16', price: 6869.6 },
+  { date: '2024-05-17', price: 6912.4 },
+  { date: '2024-05-20', price: 6990 },
+  { date: '2024-05-21', price: 6969.5 },
+  { date: '2024-05-22', price: 6880.1 },
+  { date: '2024-05-23', price: 6745 },
+  { date: '2024-05-24', price: 6730 },
+  { date: '2024-05-27', price: 6707 },
+  { date: '2024-05-28', price: 6687.9 },
+  { date: '2024-05-29', price: 6680.1 },
+  { date: '2024-05-30', price: 6705.2 },
+  { date: '2024-05-31', price: 6671 },
+  { date: '2024-06-03', price: 6610 },
+  { date: '2024-06-04', price: 6585 },
+  { date: '2024-06-05', price: 6680 },
+  { date: '2024-06-06', price: 6724 },
+  { date: '2024-06-07', price: 6622.9 },
+  { date: '2024-06-10', price: 6564.9 },
+  { date: '2024-06-11', price: 6609.9 },
+  { date: '2024-06-13', price: 6538 },
+  { date: '2024-06-14', price: 6608 },
+  { date: '2024-06-17', price: 6494.9 },
+  { date: '2024-06-18', price: 6423.1 },
+  { date: '2024-06-19', price: 6360.2 },
+  { date: '2024-06-20', price: 6577 },
+  { date: '2024-06-21', price: 6624.9 },
+  { date: '2024-06-24', price: 6513.4 },
+  { date: '2024-06-25', price: 6531.2 },
+  { date: '2024-06-26', price: 6475.4 },
+  { date: '2024-06-27', price: 6490.2 },
+  { date: '2024-06-28', price: 6524 },
+  { date: '2024-07-01', price: 6583.9 },
+  { date: '2024-07-02', price: 6580 },
+  { date: '2024-07-03', price: 6700 },
+  { date: '2024-07-04', price: 6735 },
+  { date: '2024-07-05', price: 6721.2 },
+  { date: '2024-07-08', price: 6790.9 },
+  { date: '2024-07-09', price: 6685 },
+  { date: '2024-07-10', price: 6729 },
+  { date: '2024-07-11', price: 6814.8 },
+  { date: '2024-07-12', price: 6785.2 },
+  { date: '2024-07-15', price: 6823.1 },
+  { date: '2024-07-16', price: 6935 },
+  { date: '2024-07-17', price: 6920 },
+  { date: '2024-07-18', price: 6926 },
+  { date: '2024-07-19', price: 6830 },
+  { date: '2024-07-22', price: 6767.1 },
+  { date: '2024-07-23', price: 6760 },
+  { date: '2024-07-24', price: 6770 },
+  { date: '2024-07-25', price: 6634.8 },
+  { date: '2024-07-26', price: 6730 },
+  { date: '2024-07-29', price: 6655 },
+  { date: '2024-07-30', price: 6715.9 },
+  { date: '2024-07-31', price: 6760 },
+  { date: '2024-08-01', price: 6766.9 },
+  { date: '2024-08-02', price: 6730.5 },
+  { date: '2024-08-05', price: 6665 },
+  { date: '2024-08-06', price: 6644.9 },
+  { date: '2024-08-07', price: 6647.9 },
+  { date: '2024-08-08', price: 6730 },
+  { date: '2024-08-09', price: 6740 },
+  { date: '2024-08-12', price: 6949.6 },
+  { date: '2024-08-13', price: 7020.1 },
+  { date: '2024-08-14', price: 6839.9 },
+  { date: '2024-08-15', price: 6886.9 },
+  { date: '2024-08-16', price: 6972 },
+  { date: '2024-08-19', price: 7058 },
+  { date: '2024-08-20', price: 7133.9 },
+  { date: '2024-08-21', price: 7117.9 },
+  { date: '2024-08-22', price: 7019.9 },
+  { date: '2024-08-23', price: 7159.9 },
+  { date: '2024-08-26', price: 7219.1 },
+  { date: '2024-08-27', price: 7251 },
+  { date: '2024-08-28', price: 7260.3 },
+  { date: '2024-08-29', price: 7361 },
+  { date: '2024-08-30', price: 7251 },
+  { date: '2024-09-02', price: 7218.9 },
+  { date: '2024-09-03', price: 7055 },
+  { date: '2024-09-04', price: 7172 },
+  { date: '2024-09-05', price: 7163 },
+  { date: '2024-09-06', price: 7220 },
+  { date: '2024-09-09', price: 7240 },
+  { date: '2024-09-10', price: 7313 },
+  { date: '2024-09-11', price: 7303.5 },
+  { date: '2024-09-12', price: 7421.1 },
+  { date: '2024-09-13', price: 7508.1 },
+  { date: '2024-09-16', price: 7590.4 },
+  { date: '2024-09-17', price: 7554 },
+  { date: '2024-09-18', price: 7570 },
+  { date: '2024-09-19', price: 7660.2 },
+  { date: '2024-09-20', price: 7763.7 },
+  { date: '2024-09-23', price: 7814.9 },
+  { date: '2024-09-24', price: 7790.1 },
+  { date: '2024-09-25', price: 7879.1 },
+  { date: '2024-09-26', price: 7907.4 },
+  { date: '2024-09-27', price: 7908.5 },
+  { date: '2024-09-30', price: 7909 },
+  { date: '2024-10-01', price: 7993 },
+  { date: '2024-10-02', price: 8049.9 },
+  { date: '2024-10-03', price: 8018.2 },
+  { date: '2024-10-04', price: 8118.8 },
+  { date: '2024-10-07', price: 8150.5 },
+  { date: '2024-10-08', price: 8080 },
+  { date: '2024-10-09', price: 8127.9 },
+  { date: '2024-10-10', price: 8114 },
+  { date: '2024-10-11', price: 8122.5 },
+  { date: '2024-10-14', price: 8135.1 },
+  { date: '2024-10-15', price: 8247 },
+  { date: '2024-10-16', price: 8254 },
+  { date: '2024-10-17', price: 8300 },
+  { date: '2024-10-18', price: 8353 },
+  { date: '2024-10-21', price: 8422.2 },
+  { date: '2024-10-22', price: 8479 },
+  { date: '2024-10-23', price: 8428 },
+  { date: '2024-10-24', price: 8435 },
+  { date: '2024-10-25', price: 8402 },
+  { date: '2024-10-28', price: 8516.6 },
+  { date: '2024-10-29', price: 8612.8 },
+  { date: '2024-10-30', price: 8658.7 },
+  { date: '2024-10-31', price: 8530 },
+  { date: '2024-11-01', price: 8620 },
+  { date: '2024-11-02', price: 8619.7 },
+  { date: '2024-11-05', price: 8631.1 },
+  { date: '2024-11-06', price: 8356.3 },
+  { date: '2024-11-07', price: 8445 },
+  { date: '2024-11-08', price: 8473 },
+  { date: '2024-11-11', price: 8100.6 },
+  { date: '2024-11-12', price: 8151 },
+  { date: '2024-11-13', price: 8168.9 },
+  { date: '2024-11-14', price: 8105 },
+  { date: '2024-11-15', price: 8116 },
+  { date: '2024-11-18', price: 8319.6 },
+  { date: '2024-11-19', price: 8411 },
+  { date: '2024-11-20', price: 8474.8 },
+  { date: '2024-11-21', price: 8633 },
+  { date: '2024-11-22', price: 8888.2 },
+  { date: '2024-11-25', price: 8820.3 },
+  { date: '2024-11-26', price: 8934.9 },
+  { date: '2024-11-27', price: 9036.8 },
+  { date: '2024-11-28', price: 9000 },
+  { date: '2024-11-29', price: 8980 },
+  { date: '2024-12-02', price: 8990 },
+  { date: '2024-12-03', price: 8897.9 },
+  { date: '2024-12-04', price: 8881.1 },
+  { date: '2024-12-05', price: 8547.9 },
+  { date: '2024-12-06', price: 8385 },
+  { date: '2024-12-09', price: 8654 },
+  { date: '2024-12-10', price: 8643.9 },
+  { date: '2024-12-11', price: 8886.2 },
+  { date: '2024-12-12', price: 8699 },
+  { date: '2024-12-13', price: 8709.9 },
+  { date: '2024-12-16', price: 8661.9 },
+  { date: '2024-12-17', price: 8641.4 },
+  { date: '2024-12-18', price: 8629.9 },
+  { date: '2024-12-19', price: 8524.4 },
+  { date: '2024-12-20', price: 8660 },
+  { date: '2024-12-23', price: 8518.9 },
+  { date: '2024-12-24', price: 8440 },
+  { date: '2024-12-25', price: 8435 },
+  { date: '2024-12-26', price: 8458.4 },
+  { date: '2024-12-27', price: 8429.9 },
+  { date: '2024-12-28', price: 8565.5 },
+  { date: '2024-12-30', price: 8550 },
+  { date: '2025-01-03', price: 8710.6 },
+  { date: '2025-01-06', price: 8619 },
+  { date: '2025-01-08', price: 8640 },
+  { date: '2025-01-09', price: 8760 },
+  { date: '2025-01-10', price: 8890 },
+  { date: '2025-01-13', price: 8833.2 },
+  { date: '2025-01-14', price: 8855.1 },
+  { date: '2025-01-15', price: 8905.3 },
+  { date: '2025-01-16', price: 8989.9 },
+  { date: '2025-01-17', price: 8955 },
+  { date: '2025-01-20', price: 8934.9 },
+  { date: '2025-01-21', price: 8848 },
+  { date: '2025-01-22', price: 8835 },
+  { date: '2025-01-23', price: 8831.5 },
+  { date: '2025-01-24', price: 8866.7 },
+  { date: '2025-01-27', price: 8723 },
+  { date: '2025-01-28', price: 8673.8 },
+  { date: '2025-01-29', price: 8671 },
+  { date: '2025-01-30', price: 8751.1 },
+  { date: '2025-01-31', price: 8840 },
+  { date: '2025-02-03', price: 8892.9 },
+  { date: '2025-02-04', price: 8865.3 },
+  { date: '2025-02-05', price: 8850.4 },
+  { date: '2025-02-06', price: 8920 },
+  { date: '2025-02-07', price: 8999.9 },
+  { date: '2025-02-10', price: 8977 },
+  { date: '2025-02-11', price: 8903 },
+  { date: '2025-02-12', price: 8756.8 },
+  { date: '2025-02-13', price: 8600 },
+  { date: '2025-02-14', price: 8678.4 },
+  { date: '2025-02-17', price: 8520.9 },
+  { date: '2025-02-18', price: 8611.9 },
+  { date: '2025-02-19', price: 8600 },
+  { date: '2025-02-20', price: 8377 },
+  { date: '2025-02-21', price: 8355 },
+  { date: '2025-02-24', price: 8303.2 },
+  { date: '2025-02-25', price: 8109 },
+  { date: '2025-02-26', price: 8219.6 },
+  { date: '2025-02-27', price: 8209.4 },
+  { date: '2025-02-28', price: 8168.5 },
+  { date: '2025-03-03', price: 8318 },
+  { date: '2025-03-04', price: 8360.9 },
+  { date: '2025-03-05', price: 8415 },
+  { date: '2025-03-06', price: 8419.9 },
+  { date: '2025-03-07', price: 8350 },
+  { date: '2025-03-10', price: 8230 },
+  { date: '2025-03-11', price: 8157 },
+  { date: '2025-03-12', price: 8212.9 },
+  { date: '2025-03-13', price: 8294 },
+  { date: '2025-03-14', price: 8289.8 },
+  { date: '2025-03-17', price: 8102 },
+  { date: '2025-03-18', price: 8149.2 },
+  { date: '2025-03-19', price: 8260 },
+  { date: '2025-03-20', price: 8323.4 },
+  { date: '2025-03-21', price: 8321.8 },
+  { date: '2025-03-24', price: 8291.9 },
+  { date: '2025-03-25', price: 8208.4 },
+  { date: '2025-03-26', price: 8157 },
+  { date: '2025-03-27', price: 8160 },
+  { date: '2025-03-28', price: 8408 },
+  { date: '2025-03-31', price: 8500.1 },
+  { date: '2025-04-01', price: 8415 },
+  { date: '2025-04-02', price: 8461.1 },
+  { date: '2025-04-03', price: 8415.3 },
+  { date: '2025-04-04', price: 8420.7 },
+  { date: '2025-04-07', price: 8311.3 },
+  { date: '2025-04-08', price: 8360 },
+  { date: '2025-04-09', price: 8514.9 },
+  { date: '2025-04-10', price: 8577 },
+  { date: '2025-04-11', price: 8589 },
+  { date: '2025-04-14', price: 8568 },
+  { date: '2025-04-15', price: 8605 },
+  { date: '2025-04-16', price: 8851 },
+  { date: '2025-04-17', price: 8697.9 },
+  { date: '2025-04-18', price: 8710 },
+  { date: '2025-04-21', price: 8919 },
+  { date: '2025-04-22', price: 9033 },
+  { date: '2025-04-23', price: 8723.6 },
+  { date: '2025-04-24', price: 8846.8 },
+  { date: '2025-04-25', price: 8739 },
+  { date: '2025-04-28', price: 8698.9 },
+  { date: '2025-04-29', price: 8662.1 },
+  { date: '2025-04-30', price: 8610.3 },
+  { date: '2025-05-02', price: 8599.8 },
+  { date: '2025-05-05', price: 8675 },
+  { date: '2025-05-06', price: 8802 },
+  { date: '2025-05-07', price: 8853.2 },
+  { date: '2025-05-08', price: 8773.1 },
+  { date: '2025-05-12', price: 8417 },
+  { date: '2025-05-13', price: 8450 },
+  { date: '2025-05-14', price: 8325 },
+  { date: '2025-05-15', price: 8326.9 },
+  { date: '2025-05-16', price: 8340 },
+  { date: '2025-05-19', price: 8360.9 },
+  { date: '2025-05-20', price: 8513 },
+  { date: '2025-05-21', price: 8479.9 },
+  { date: '2025-05-22', price: 8459.9 },
+  { date: '2025-05-23', price: 8529.6 },
+  { date: '2025-05-26', price: 8513.1 },
+  { date: '2025-05-27', price: 8407 },
+  { date: '2025-05-28', price: 8348.3 },
+  { date: '2025-05-29', price: 8275.1 },
+  { date: '2025-05-30', price: 8285.8 },
+  { date: '2025-06-02', price: 8476 },
+  { date: '2025-06-03', price: 8443.7 },
+  { date: '2025-06-04', price: 8560 },
+  { date: '2025-06-05', price: 8485.8 },
+  { date: '2025-06-06', price: 8440 },
+  { date: '2025-06-09', price: 8411 },
+  { date: '2025-06-10', price: 8290.4 },
+  { date: '2025-06-11', price: 8435 },
+  { date: '2025-06-13', price: 8541.2 },
+  { date: '2025-06-16', price: 8515 },
+  { date: '2025-06-17', price: 8444.4 },
+  { date: '2025-06-18', price: 8465 },
+  { date: '2025-06-19', price: 8430 },
+  { date: '2025-06-20', price: 8388 },
+  { date: '2025-06-23', price: 8436 },
+  { date: '2025-06-24', price: 8280.5 },
+  { date: '2025-06-25', price: 8280 },
+  { date: '2025-06-26', price: 8295 },
+  { date: '2025-06-27', price: 8176 },
+  { date: '2025-06-30', price: 8208 },
+  { date: '2025-07-01', price: 8340 },
+  { date: '2025-07-02', price: 8363.6 },
+  { date: '2025-07-03', price: 8352.8 },
+  { date: '2025-07-04', price: 8350 },
+  { date: '2025-07-07', price: 8290 },
+  { date: '2025-07-08', price: 8230 },
+  { date: '2025-07-09', price: 8255.2 },
+  { date: '2025-07-10', price: 8242.1 },
+  { date: '2025-07-11', price: 8396 },
+  { date: '2025-07-14', price: 8338.8 },
+  { date: '2025-07-15', price: 8292 },
+  { date: '2025-07-16', price: 8350.2 },
+  { date: '2025-07-17', price: 8314.8 },
+  { date: '2025-07-18', price: 8371.1 },
+  { date: '2025-07-21', price: 8439.6 },
+  { date: '2025-07-22', price: 8510 },
+  { date: '2025-07-23', price: 8483.3 },
+  { date: '2025-07-24', price: 8483 },
+  { date: '2025-07-25', price: 8397.7 },
+  { date: '2025-07-28', price: 8539 },
+  { date: '2025-07-29', price: 8660.9 },
+  { date: '2025-07-30', price: 8500 },
+  { date: '2025-07-31', price: 8421.1 },
+  { date: '2025-08-01', price: 8510 },
+  { date: '2025-08-04', price: 8571 },
+  { date: '2025-08-05', price: 8634.8 },
+  { date: '2025-08-06', price: 8640 },
+  { date: '2025-08-07', price: 8602.8 },
+  { date: '2025-08-08', price: 8655 },
+  { date: '2025-08-11', price: 8530 },
+  { date: '2025-08-12', price: 8490 },
+  { date: '2025-08-13', price: 8550.1 },
+  { date: '2025-08-14', price: 8503 },
+  { date: '2025-08-15', price: 8532 },
+  { date: '2025-08-18', price: 8571.8 },
+  { date: '2025-08-19', price: 8541.3 },
+  { date: '2025-08-20', price: 8569 },
+  { date: '2025-08-21', price: 8593.7 },
+  { date: '2025-08-22', price: 8654.9 },
+  { date: '2025-08-25', price: 8649.9 },
+  { date: '2025-08-26', price: 8650 },
+  { date: '2025-08-27', price: 8696.7 },
+  { date: '2025-08-28', price: 8710 },
+  { date: '2025-08-29', price: 8810.2 },
+  { date: '2025-09-01', price: 8890 },
+  { date: '2025-09-02', price: 9025 },
+  { date: '2025-09-03', price: 9130 },
+  { date: '2025-09-04', price: 9134.2 },
+  { date: '2025-09-05', price: 9284.3 },
+  { date: '2025-09-08', price: 9558.6 },
+  { date: '2025-09-09', price: 9741 },
+  { date: '2025-09-10', price: 9862 },
+  { date: '2025-09-11', price: 9811.9 },
+  { date: '2025-09-12', price: 9747.6 },
+  { date: '2025-09-15', price: 9640.3 },
+  { date: '2025-09-16', price: 9759.4 },
+  { date: '2025-09-17', price: 9694 },
+  { date: '2025-09-18', price: 9640 },
+  { date: '2025-09-19', price: 9715 },
+  { date: '2025-09-22', price: 9857.6 },
+  { date: '2025-09-23', price: 10043 },
+  { date: '2025-09-24', price: 9935 },
+  { date: '2025-09-25', price: 9944.5 },
+  { date: '2025-09-26', price: 9990 },
+  { date: '2025-09-29', price: 10100 },
+  { date: '2025-09-30', price: 10046 },
+  { date: '2025-10-01', price: 10009.7 },
+  { date: '2025-10-02', price: 9860 },
+  { date: '2025-10-03', price: 10120.5 },
+  { date: '2025-10-06', price: 10370 },
+  { date: '2025-10-07', price: 10370 },
+  { date: '2025-10-08', price: 10480 },
+  { date: '2025-10-09', price: 10391.6 },
+  { date: '2025-10-10', price: 10444 },
+  { date: '2025-10-13', price: 10520.2 },
+  { date: '2025-10-14', price: 10558 },
+  { date: '2025-10-15', price: 10587.8 },
+  { date: '2025-10-16', price: 10964.9 },
+  { date: '2025-10-17', price: 11044 },
+  { date: '2025-10-20', price: 11207 },
+  { date: '2025-10-21', price: 10880 },
+  { date: '2025-10-22', price: 10529 },
+  { date: '2025-10-23', price: 10850 },
+  { date: '2025-10-24', price: 10554.9 },
+  { date: '2025-10-27', price: 10224.9 },
+  { date: '2025-10-28', price: 10083.9 },
+  { date: '2025-10-29', price: 10290 },
+  { date: '2025-10-30', price: 10354.9 },
+  { date: '2025-10-31', price: 10399 },
+  { date: '2025-11-01', price: 10410 },
+  { date: '2025-11-03', price: 10300.7 },
+  { date: '2025-11-05', price: 10369.9 },
+  { date: '2025-11-06', price: 10354 },
+  { date: '2025-11-07', price: 10356.9 },
+  { date: '2025-11-10', price: 10632.1 },
+  { date: '2025-11-11', price: 10666.8 },
+  { date: '2025-11-12', price: 10840 },
+  { date: '2025-11-13', price: 10887.3 },
+  { date: '2025-11-14', price: 10637.4 },
+  { date: '2025-11-17', price: 10618.7 },
+  { date: '2025-11-18', price: 10572 },
+  { date: '2025-11-19', price: 10610 },
+  { date: '2025-11-20', price: 10473 },
+  { date: '2025-11-21', price: 10340.2 },
+  { date: '2025-11-24', price: 10326.8 },
+  { date: '2025-11-25', price: 10440 },
+  { date: '2025-11-26', price: 10484.4 },
+  { date: '2025-11-27', price: 10400.1 },
+  { date: '2025-11-28', price: 10400 },
+  { date: '2025-12-01', price: 10557 },
+  { date: '2025-12-02', price: 10415 },
+  { date: '2025-12-03', price: 10455 },
+  { date: '2025-12-04', price: 10303.7 },
+  { date: '2025-12-05', price: 10459.9 },
+  { date: '2025-12-08', price: 10372.9 },
+  { date: '2025-12-09', price: 10484 },
+  { date: '2025-12-10', price: 10540.1 },
+  { date: '2025-12-11', price: 10695 },
+  { date: '2025-12-12', price: 10843.2 },
+  { date: '2025-12-15', price: 10920 },
+  { date: '2025-12-16', price: 10879.7 },
+  { date: '2025-12-17', price: 10956 },
+  { date: '2025-12-18', price: 11000 },
+  { date: '2025-12-19', price: 10961 },
+  { date: '2025-12-22', price: 11000 },
+  { date: '2025-12-23', price: 10999.9 },
+  { date: '2025-12-24', price: 11000 },
+  { date: '2025-12-25', price: 10967.8 },
+  { date: '2025-12-26', price: 11049.9 },
+  { date: '2025-12-29', price: 10724 },
+  { date: '2025-12-30', price: 11011.9 },
+  { date: '2026-01-05', price: 11354 },
+  { date: '2026-01-06', price: 11389.7 },
+  { date: '2026-01-08', price: 11260.1 },
+  { date: '2026-01-09', price: 11327 },
+  { date: '2026-01-12', price: 11665 },
+  { date: '2026-01-13', price: 11614 },
+  { date: '2026-01-14', price: 11540.1 },
+  { date: '2026-01-15', price: 11520.2 },
+  { date: '2026-01-16', price: 11457.8 },
+  { date: '2026-01-19', price: 11645 },
+  { date: '2026-01-20', price: 11810 },
+  { date: '2026-01-21', price: 11914 },
+  { date: '2026-01-22', price: 11787 },
+  { date: '2026-01-23', price: 12006 },
+  { date: '2026-01-26', price: 12497 },
+  { date: '2026-01-27', price: 12406.6 },
+  { date: '2026-01-28', price: 12929 },
+  { date: '2026-01-29', price: 12838.7 },
+  { date: '2026-01-30', price: 12260 },
+  { date: '2026-02-02', price: 11490 },
+  { date: '2026-02-03', price: 12300 },
+  { date: '2026-02-04', price: 12135 },
+  { date: '2026-02-05', price: 11880 },
+  { date: '2026-02-06', price: 12330 },
+  { date: '2026-02-09', price: 12690 },
+  { date: '2026-02-10', price: 12530 },
+  { date: '2026-02-11', price: 12572 },
+  { date: '2026-02-12', price: 12552.1 },
+  { date: '2026-02-13', price: 12317.2 },
+  { date: '2026-02-16', price: 12317 },
+  { date: '2026-02-17', price: 11962.9 },
+  { date: '2026-02-18', price: 12308 },
+  { date: '2026-02-19', price: 12320 },
+  { date: '2026-02-20', price: 12463 },
+  { date: '2026-02-24', price: 12660 },
+  { date: '2026-02-25', price: 12972.1 },
+  { date: '2026-02-26', price: 12887.6 },
+  { date: '2026-02-27', price: 12999 },
+  { date: '2026-03-02', price: 13345.9 },
+  { date: '2026-03-03', price: 12698.9 },
+  { date: '2026-03-04', price: 12825.1 },
+  { date: '2026-03-05', price: 12945.5 },
+  { date: '2026-03-06', price: 12999.6 },
+  { date: '2026-03-09', price: 12764.2 },
+  { date: '2026-03-10', price: 13228.8 },
+  { date: '2026-03-11', price: 13135.9 },
+  { date: '2026-03-12', price: 13058 },
+  { date: '2026-03-13', price: 13026.7 },
+  { date: '2026-03-16', price: 12974.1 },
+  { date: '2026-03-17', price: 13114.3 },
+  { date: '2026-03-18', price: 12944 },
+  { date: '2026-03-19', price: 12470 },
+  { date: '2026-03-20', price: 12248 },
+  { date: '2026-03-23', price: 11500 },
+  { date: '2026-03-24', price: 11469.9 },
+  { date: '2026-03-25', price: 11849.9 },
+  { date: '2026-03-26', price: 11514.5 },
+  { date: '2026-03-27', price: 11809.8 },
+  { date: '2026-03-30', price: 11793.8 },
+  { date: '2026-03-31', price: 11899 },
+  { date: '2026-04-01', price: 12163 },
+  { date: '2026-04-02', price: 11847.8 },
+  { date: '2026-04-03', price: 11699 },
+  { date: '2026-04-06', price: 11798.2 },
+  { date: '2026-04-07', price: 11749.9 },
+  { date: '2026-04-08', price: 11984.5 },
+  { date: '2026-04-09', price: 11892.7 },
+  { date: '2026-04-10', price: 11745.9 },
+  { date: '2026-04-13', price: 11551 },
+  { date: '2026-04-14', price: 11550 },
+  { date: '2026-04-15', price: 11621.7 },
+  { date: '2026-04-16', price: 11687 },
+  { date: '2026-04-17', price: 11819 },
+  { date: '2026-04-20', price: 11620.9 },
+  { date: '2026-04-21', price: 11382.9 },
+  { date: '2026-04-22', price: 11401.7 },
+  { date: '2026-04-23', price: 11498 },
+  { date: '2026-04-24', price: 11345 },
+  { date: '2026-04-27', price: 11115 },
+  { date: '2026-04-28', price: 10985 },
+  { date: '2026-04-29', price: 10835.8 },
+  { date: '2026-04-30', price: 11080 },
+    ];
+
+    // Фиксированные средние суммы ежедневного округления.
+    const ROUNDING_DAILY_AMOUNT = {
+      10: 5,
+      50: 25,
+      100: 50
+    };
+
+    const MS_IN_DAY = 24 * 60 * 60 * 1000;
+    let portfolioChart = null;
+
+    const formatMoney = new Intl.NumberFormat('ru-RU', {
+      style: 'currency',
+      currency: 'RUB',
+      maximumFractionDigits: 0
+    });
+
+    const formatNumber = new Intl.NumberFormat('ru-RU', {
+      maximumFractionDigits: 4
+    });
+
+    const formatPercent = new Intl.NumberFormat('ru-RU', {
+      maximumFractionDigits: 1
+    });
+
+    function parseDateUTC(dateString) {
+      const [year, month, day] = dateString.split('-').map(Number);
+      return new Date(Date.UTC(year, month - 1, day));
+    }
+
+    function formatDate(date) {
+      return date.toLocaleDateString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: 'UTC'
+      });
+    }
+
+    function addDays(date, days) {
+      return new Date(date.getTime() + days * MS_IN_DAY);
+    }
+
+    function subtractYears(date, years) {
+      const result = new Date(date.getTime());
+      result.setUTCFullYear(result.getUTCFullYear() - years);
+      return result;
+    }
+
+    function isLastDayOfMonth(date) {
+      return addDays(date, 1).getUTCMonth() !== date.getUTCMonth();
+    }
+
+    function roundMoney(value) {
+      return Math.round((value + Number.EPSILON) * 100) / 100;
+    }
+
+    // Сортируем данные на всякий случай и добавляем timestamp для быстрого поиска цены.
+    const prices = GOLD_PRICE_DATA
+      .map(item => ({
+        date: item.date,
+        price: Number(item.price),
+        ts: parseDateUTC(item.date).getTime()
+      }))
+      .sort((a, b) => a.ts - b.ts);
+
+    const firstPrice = prices[0];
+    const latestPrice = prices[prices.length - 1];
+    const firstDate = parseDateUTC(firstPrice.date);
+    const latestDate = parseDateUTC(latestPrice.date);
+
+    // Если на конкретную дату нет цены, берём ближайшую предыдущую доступную цену.
+    function getPriceOnOrBefore(date) {
+      const target = date.getTime();
+
+      if (target < firstPrice.ts) {
+        return null;
+      }
+
+      let left = 0;
+      let right = prices.length - 1;
+      let answer = 0;
+
+      while (left <= right) {
+        const middle = Math.floor((left + right) / 2);
+
+        if (prices[middle].ts <= target) {
+          answer = middle;
+          left = middle + 1;
+        } else {
+          right = middle - 1;
+        }
+      }
+
+      return prices[answer];
+    }
+
+    function shouldPayCoupon(date, frequency) {
+      if (!isLastDayOfMonth(date)) return false;
+
+      const month = date.getUTCMonth() + 1;
+
+      if (frequency === 'monthly') return true;
+      if (frequency === 'quarterly') return [3, 6, 9, 12].includes(month);
+      if (frequency === 'halfyear') return [6, 12].includes(month);
+      if (frequency === 'yearly') return month === 12;
+
+      return false;
+    }
+
+    function getSelectedYears() {
+      const selected = document.querySelector('input[name="period"]:checked').value;
+
+      if (selected === 'custom') {
+        return Math.max(1, Number(document.getElementById('customYears').value) || 1);
+      }
+
+      return Number(selected);
+    }
+
+    function getAmount(id) {
+      const value = Number(document.getElementById(id).value);
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    }
+
+    function getSettings() {
+      const roundingEnabled = document.getElementById('roundingEnabled').checked;
+      const autoEnabled = document.getElementById('autoEnabled').checked;
+      const cashbackEnabled = document.getElementById('cashbackEnabled').checked;
+      const couponsEnabled = document.getElementById('couponsEnabled').checked;
+      const roundingType = document.getElementById('roundingType').value;
+
+      return {
+        years: getSelectedYears(),
+        roundingEnabled,
+        roundingDaily: roundingEnabled ? ROUNDING_DAILY_AMOUNT[roundingType] : 0,
+        autoEnabled,
+        dailyAutoAmount: autoEnabled ? getAmount('dailyAutoAmount') : 0,
+        cashbackEnabled,
+        cashbackAmount: cashbackEnabled ? getAmount('cashbackAmount') : 0,
+        couponsEnabled,
+        couponAmount: couponsEnabled ? getAmount('couponAmount') : 0,
+        couponFrequency: document.getElementById('couponFrequency').value
+      };
+    }
+
+    function validateSettings(settings) {
+      const selectedAnyMethod = settings.roundingEnabled || settings.autoEnabled || settings.cashbackEnabled || settings.couponsEnabled;
+      const hasPositiveAmount = settings.roundingDaily > 0 || settings.dailyAutoAmount > 0 || settings.cashbackAmount > 0 || settings.couponAmount > 0;
+
+      if (!selectedAnyMethod) {
+        return 'Выберите хотя бы один способ накопления.';
+      }
+
+      if (!hasPositiveAmount) {
+        return 'Введите сумму больше нуля хотя бы для одного выбранного способа.';
+      }
+
+      if (!Number.isFinite(settings.years) || settings.years <= 0) {
+        return 'Период инвестирования должен быть больше нуля.';
+      }
+
+      return '';
+    }
+
+    function calculatePortfolio(settings) {
+      const requestedStartDate = subtractYears(latestDate, settings.years);
+      const startDate = requestedStartDate < firstDate ? firstDate : requestedStartDate;
+      const warnings = [];
+
+      if (requestedStartDate < firstDate) {
+        warnings.push(`В таблице нет цен раньше ${formatDate(firstDate)}, поэтому расчёт начат с первой доступной даты.`);
+      }
+
+      let totalInvested = 0;
+      let totalGrams = 0;
+      const yearly = new Map();
+
+      for (let day = new Date(startDate.getTime()); day <= latestDate; day = addDays(day, 1)) {
+        const year = day.getUTCFullYear();
+
+        if (!yearly.has(year)) {
+          yearly.set(year, {
+            year,
+            invested: 0,
+            gramsEnd: totalGrams,
+            valueEnd: 0
+          });
+        }
+
+        let dailyInvestment = 0;
+
+        if (settings.roundingEnabled) {
+          dailyInvestment += settings.roundingDaily;
+        }
+
+        if (settings.autoEnabled) {
+          dailyInvestment += settings.dailyAutoAmount;
+        }
+
+        if (settings.cashbackEnabled && isLastDayOfMonth(day)) {
+          dailyInvestment += settings.cashbackAmount;
+        }
+
+        if (settings.couponsEnabled && shouldPayCoupon(day, settings.couponFrequency)) {
+          dailyInvestment += settings.couponAmount;
+        }
+
+        const row = yearly.get(year);
+
+        if (dailyInvestment > 0) {
+          const priceInfo = getPriceOnOrBefore(day);
+
+          if (priceInfo) {
+            const boughtGrams = dailyInvestment / priceInfo.price;
+            totalInvested += dailyInvestment;
+            totalGrams += boughtGrams;
+            row.invested += dailyInvestment;
+          }
+        }
+
+        row.gramsEnd = totalGrams;
+      }
+
+      const rows = Array.from(yearly.values()).map(row => {
+        const calendarYearEnd = new Date(Date.UTC(row.year, 11, 31));
+        const valueDate = calendarYearEnd > latestDate ? latestDate : calendarYearEnd;
+        const priceInfo = getPriceOnOrBefore(valueDate);
+        const valueEnd = priceInfo ? row.gramsEnd * priceInfo.price : 0;
+
+        return {
+          year: row.year,
+          invested: row.invested,
+          gramsEnd: row.gramsEnd,
+          valueEnd
+        };
+      });
+
+      const currentValue = totalGrams * latestPrice.price;
+      const profit = currentValue - totalInvested;
+      const returnPercent = totalInvested > 0 ? (profit / totalInvested) * 100 : 0;
+
+      
+      return {
+        startDate,
+        endDate: latestDate,
+        totalInvested,
+        totalGrams,
+        currentValue,
+        profit,
+        returnPercent,
+        rows,
+        warnings
+      };
+    }
+
+    function renderResults(result) {
+      document.getElementById('emptyState').hidden = true;
+      document.getElementById('resultContent').hidden = false;
+      document.getElementById('resultSubtitle').textContent = `Расчёт за период ${formatDate(result.startDate)} — ${formatDate(result.endDate)}.`;
+
+      document.getElementById('investedValue').textContent = formatMoney.format(roundMoney(result.totalInvested));
+      document.getElementById('gramsValue').textContent = `${formatNumber.format(result.totalGrams)} г`;
+      document.getElementById('currentValue').textContent = formatMoney.format(roundMoney(result.currentValue));
+      document.getElementById('profitValue').textContent = formatMoney.format(roundMoney(result.profit));
+      document.getElementById('returnValue').textContent = `${formatPercent.format(result.returnPercent)}%`;
+
+      document.getElementById('profitValue').className = result.profit >= 0 ? 'positive' : 'negative';
+      document.getElementById('returnValue').className = result.returnPercent >= 0 ? 'positive' : 'negative';
+
+      const warningBox = document.getElementById('warningBox');
+      warningBox.innerHTML = result.warnings.join('<br>');
+      warningBox.classList.toggle('is-visible', result.warnings.length > 0);
+
+      renderTable(result.rows);
+      renderChart(result.rows);
+    }
+
+    function renderTable(rows) {
+      const tbody = document.getElementById('yearRows');
+      tbody.innerHTML = '';
+
+      rows.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${row.year}</td>
+          <td>${formatMoney.format(roundMoney(row.invested))}</td>
+          <td>${formatNumber.format(row.gramsEnd)} г</td>
+          <td>${formatMoney.format(roundMoney(row.valueEnd))}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function shortRubles(value) {
+      if (Math.abs(value) >= 1_000_000) return `${Math.round(value / 1_000_000)} млн ₽`;
+      if (Math.abs(value) >= 1_000) return `${Math.round(value / 1_000)} тыс. ₽`;
+      return `${Math.round(value)} ₽`;
+    }
+
+    function renderChart(rows) {
+      const ctx = document.getElementById('portfolioChart');
+      const labels = rows.map(row => String(row.year));
+      const values = rows.map(row => roundMoney(row.valueEnd));
+
+      if (portfolioChart) {
+        portfolioChart.destroy();
+      }
+
+      portfolioChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Стоимость портфеля',
+            data: values,
+            borderColor: '#c99413',
+            backgroundColor: 'rgba(212, 167, 44, 0.18)',
+            pointBackgroundColor: '#a8790d',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            borderWidth: 3,
+            tension: 0.32,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label: context => ` ${formatMoney.format(context.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: {
+                display: false
+              }
+            },
+            y: {
+              ticks: {
+                callback: value => shortRubles(value)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function showError(message) {
+      const warningBox = document.getElementById('warningBox');
+      document.getElementById('emptyState').hidden = false;
+      document.getElementById('resultContent').hidden = true;
+      document.getElementById('resultSubtitle').textContent = 'Проверьте параметры и запустите расчёт ещё раз.';
+      warningBox.textContent = message;
+      warningBox.classList.add('is-visible');
+    }
+
+    function syncMethodCards() {
+      document.querySelectorAll('.method-card').forEach(card => {
+        const checkbox = card.querySelector('input[type="checkbox"]');
+        card.classList.toggle('is-active', checkbox.checked);
+      });
+    }
+
+    function syncCustomYears() {
+      const selected = document.querySelector('input[name="period"]:checked').value;
+      document.getElementById('customYearsWrap').hidden = selected !== 'custom';
+    }
+
+    function initStaticText() {
+      document.getElementById('heroPrice').textContent = `${formatMoney.format(latestPrice.price)} / г`;
+      document.getElementById('heroDate').textContent = `Последняя дата: ${formatDate(latestDate)}. Первая дата: ${formatDate(firstDate)}.`;
+      document.getElementById('dataRangePill').textContent = `Диапазон данных: ${formatDate(firstDate)} — ${formatDate(latestDate)}`;
+      document.getElementById('currentPricePill').textContent = `Цена сейчас: ${formatMoney.format(latestPrice.price)} / г`;
+    }
+
+    document.getElementById('calculatorForm').addEventListener('submit', event => {
+      event.preventDefault();
+
+      const settings = getSettings();
+      const error = validateSettings(settings);
+
+      if (error) {
+        showError(error);
+        return;
+      }
+
+      const result = calculatePortfolio(settings);
+      renderResults(result);
+    });
+
+    document.querySelectorAll('.method-card input[type="checkbox"]').forEach(checkbox => {
+      checkbox.addEventListener('change', syncMethodCards);
+    });
+
+    document.querySelectorAll('input[name="period"]').forEach(radio => {
+      radio.addEventListener('change', syncCustomYears);
+    });
+
+    initStaticText();
+    syncMethodCards();
+    syncCustomYears();
+  </script>
+</body>
+</html>
